@@ -28,6 +28,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The C++ engine (Bungee) as domain engines, for desktop and later iOS. Speed, pitch and mix use the
@@ -91,10 +92,12 @@ class DesktopPlaybackEngine(
     // Calls from other threads can be halfway through native code when close() runs: a poll, the
     // waveform's peaks, a decode on the IO dispatcher. Freeing the engine then would crash the process
     // (it did, when the app quit). They share the read side, so a long decode blocks neither the poll
-    // nor the waveform; close() takes the write side and waits for them all.
+    // nor the waveform; close() takes the write side, so it waits for them all (for a while: see closeWithin).
     private val lifecycle = ReentrantReadWriteLock()
     @Volatile
     private var isClosed = false
+    @Volatile
+    private var closeResult: EngineCloseResult? = null
 
     private val polling: Job = scope.launch {
         while (isActive) {
@@ -103,30 +106,34 @@ class DesktopPlaybackEngine(
         }
     }
 
-    /**
-     * Stops polling, waits for the calls in progress (a decode included), then frees the native engine.
-     * A decode that does not end within a few seconds keeps the engine alive: the process is about to
-     * exit, and a leak there is harmless where freeing it under the decode is not.
-     */
+    /** As [closeWithin]. */
     override fun close() {
-        close(CLOSE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        closeWithin()
     }
 
-    /** False when the calls in progress outlasted [timeout]: the engine is then left allocated. */
-    internal fun close(timeout: Long, unit: TimeUnit): Boolean {
+    /**
+     * Stops polling, waits at most [callsTimeout] for the calls in progress (a decode included), then
+     * frees the native engine on a thread of its own, waiting at most [freeTimeout] for it. The app
+     * quits through here on the Swing thread, and a quit that hangs keeps the instance lock, so both
+     * waits are bounded: a decode that does not end keeps the engine allocated, a free that does not
+     * end goes on while the process exits. Either is harmless at exit, where freeing the engine under
+     * a call is not. A second close changes nothing and returns the first result.
+     */
+    fun closeWithin(callsTimeout: Duration = CALLS_TIMEOUT, freeTimeout: Duration = FREE_TIMEOUT): EngineCloseResult {
         polling.cancel()
         val write = lifecycle.writeLock()
-        if (!write.tryLock(timeout, unit)) {
+        if (!write.tryLock(callsTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)) {
             isClosed = true
-            return false
+            return closeResult ?: EngineCloseResult.CALLS_STILL_RUNNING.also { closeResult = it }
         }
         try {
-            if (!isClosed) engine.close()
+            closeResult?.let { return it }
             isClosed = true
+            val isFreed = engine.closeWithin(freeTimeout)
+            return (if (isFreed) EngineCloseResult.FREED else EngineCloseResult.FREE_STILL_RUNNING).also { closeResult = it }
         } finally {
             write.unlock()
         }
-        return true
     }
 
     /**
@@ -293,8 +300,20 @@ class DesktopPlaybackEngine(
     }
 
     private companion object {
-        const val CLOSE_TIMEOUT_SECONDS = 5L
+        // With the 2 s of the last save before them, they keep a stuck quit well within the app's 10 s
+        // watchdog. A free takes milliseconds when the device is well.
+        val CALLS_TIMEOUT = 2.seconds
+        val FREE_TIMEOUT = 1.seconds
     }
+}
+
+/** How [DesktopPlaybackEngine.closeWithin] ended. Only [FREED] means the native engine is gone. */
+enum class EngineCloseResult {
+    FREED,
+    /** A call (a decode) outlasted the wait: the engine stays allocated. */
+    CALLS_STILL_RUNNING,
+    /** The native free outlasted the wait and goes on alone. */
+    FREE_STILL_RUNNING,
 }
 
 /** What [DesktopPlaybackEngine.openFile] reports. */
