@@ -24,6 +24,7 @@
     <string name="error_track_too_long">"%1$s" è troppo lunga da aprire: Downstep tiene in memoria tutta la traccia. Prova con una parte più breve.</string>
     <string name="error_unsupported_link">Link non supportato. Condividi un link YouTube.</string>
     <string name="error_unsupported_link_desktop">Link non supportato. Incolla un link YouTube.</string>
+    <string name="error_not_single_video">Questo link non porta a un singolo video. Apri il video che vuoi e usa il suo link.</string>
     <string name="error_import_running">Un import è già in corso.</string>
     <string name="error_unsupported_file">Downstep non apre questo tipo di file. Scegli un file audio: MP3, M4A, WAV, FLAC, AAC, AIFF o MP4.</string>
     <string name="error_unavailable">Contenuto non disponibile o senza audio scaricabile.</string>

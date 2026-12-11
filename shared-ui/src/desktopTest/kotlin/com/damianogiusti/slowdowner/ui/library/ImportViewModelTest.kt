@@ -8,10 +8,14 @@ import com.damianogiusti.slowdowner.domain.library.ImportResult
 import com.damianogiusti.slowdowner.domain.library.ImportTrackFromUrlUseCase
 import com.damianogiusti.slowdowner.domain.library.LibraryRepository
 import com.damianogiusti.slowdowner.domain.library.LibraryTrack
+import com.damianogiusti.slowdowner.ui.common.UiMessage
+import com.damianogiusti.slowdowner.ui.resources.Res
+import com.damianogiusti.slowdowner.ui.resources.error_not_single_video
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -56,6 +60,31 @@ class ImportViewModelTest {
         // 0 % to 100 %: one state per step, not one per chunk.
         assertEquals(101, fractions.size)
         assertEquals(1f, fractions.last())
+    }
+
+    @Test
+    fun `when the link is not one video then the message says so`() = runTest {
+        val repository = FixedResult(ImportResult.NotSingleVideo)
+        val viewModel = ImportViewModel(
+            FindImportableUrlUseCase(repository),
+            ImportTrackFromUrlUseCase(repository),
+            ImportDocumentUseCase(repository),
+        )
+
+        viewModel.onTextShared("https://www.youtube.com/results?search_query=slow+song")
+        advanceUntilIdle()
+
+        assertEquals(UiMessage(Res.string.error_not_single_video), viewModel.messages.first())
+        assertEquals(ImportUiState.Idle, viewModel.state.value)
+    }
+
+    private class FixedResult(private val result: ImportResult) : LibraryRepository {
+        override fun observeTracks(): Flow<List<LibraryTrack>> = emptyFlow()
+        override suspend fun remove(id: String) = Unit
+        override fun findImportableUrl(text: String?) = text
+        override suspend fun importDocument(contentUri: String) = result
+        override suspend fun importFromUrl(url: String, onProgress: (ImportProgress) -> Unit) = result
+        override suspend fun addRenderedTrack(file: ExportedFile, title: String) = result
     }
 
     private class ChunkedDownload(private val chunks: Int) : LibraryRepository {
