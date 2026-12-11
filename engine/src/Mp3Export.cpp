@@ -58,12 +58,12 @@ SdExport *beginExport(SdEngine *engine, const char *utf8OutputPath, int bitrateK
                       bool isOriginalSound) try {
     if (!(start >= 0.0 && end <= 1.0 && start < end)) return nullptr;
     Player *source = sdEnginePlayer(engine);
-    // The open file's decoded audio, shared read-only: no second decode, no second copy in memory,
+    // The open file's (or stems') decoded audio, shared read-only: no second decode, no second copy in memory,
     // and it stays alive for the export even if the player moves on to another file. Buffer, path
     // and rate come from one locked read: a file opening on another thread cannot mix two files.
     auto open = source->snapshot();
     if (!open.source) return nullptr;
-    const int rate = open.source->sampleRate;
+    const int rate = open.source->sampleRate();
 
     auto exporter = std::make_unique<SdExport>();
     exporter->start = start;
