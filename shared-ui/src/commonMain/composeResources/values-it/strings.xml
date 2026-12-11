@@ -282,6 +282,7 @@
     <!-- What's new after an update (desktop) -->
     <string name="whats_new_title">Novità</string>
     <string name="whats_new_version">Versione %1$s</string>
+    <string name="whats_new_version_named">Versione %1$s: %2$s</string>
     <string name="whats_new_ok">Ok</string>
     <!-- Impostazioni -->
     <string name="settings">Impostazioni</string>

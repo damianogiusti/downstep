@@ -65,6 +65,19 @@ class WhatsNewViewModelTest {
     }
 
     @Test
+    fun `when a version has a name then the popup shows it`() = runTest {
+        repository.lastSeen = version("1.2.0")
+        repository.changelog = listOf(ChangelogSection(V1_3_0, listOf("Loops"), name = "The Loop Update"))
+        val viewModel = viewModel()
+        subscribe(viewModel)
+
+        assertEquals(
+            WhatsNewUiState.Visible(listOf(WhatsNewSection("1.3.0", listOf("Loops"), name = "The Loop Update"))),
+            viewModel.state.value,
+        )
+    }
+
+    @Test
     fun `when the popup opens then the version is recorded and one line is logged`() = runTest {
         repository.changelog = listOf(section("1.3.0", "Loops"))
         val viewModel = viewModel()

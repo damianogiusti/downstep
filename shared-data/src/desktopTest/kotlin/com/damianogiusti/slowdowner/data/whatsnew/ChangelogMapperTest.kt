@@ -55,6 +55,30 @@ class ChangelogMapperTest {
     }
 
     @Test
+    fun `a bold line before the changes names the version`() {
+        val parsed = ChangelogMapper.toSections("## 1.5.0\n\n**The Stem Update**\n\n- Separate instruments.\n\n## 1.4.0\n\n- Faster.\n")
+
+        assertEquals(listOf("The Stem Update", null), parsed.map { it.name })
+        assertEquals(listOf("Separate instruments."), parsed.first().lines)
+    }
+
+    @Test
+    fun `bold after the changes is not a name`() {
+        val parsed = ChangelogMapper.toSections("## 1.5.0\n\n- One\n\n**Not a name**\n")
+
+        assertEquals(null, parsed.single().name)
+        assertEquals(listOf("One"), parsed.single().lines)
+    }
+
+    @Test
+    fun `the update dialog of older versions sees only the changes of a named version`() {
+        // What the release workflow copies into the notes, then the install instructions.
+        val notes = "**The Stem Update**\n\n- Separate instruments.\n\n---\n\nInstall it as usual."
+
+        assertEquals(listOf("Separate instruments."), com.damianogiusti.slowdowner.data.update.ReleaseNotes.changes(notes))
+    }
+
+    @Test
     fun `an empty text has no sections`() {
         assertTrue(ChangelogMapper.toSections("").isEmpty())
     }

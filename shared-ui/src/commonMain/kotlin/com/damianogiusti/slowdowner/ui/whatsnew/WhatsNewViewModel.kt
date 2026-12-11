@@ -27,7 +27,7 @@ class WhatsNewViewModel(
     ) { sections, isClosed ->
         if (sections.isEmpty() || isClosed) return@combine WhatsNewUiState.Hidden
         recordShownOnce(sections.size)
-        WhatsNewUiState.Visible(sections.map { WhatsNewSection(it.version.toString(), it.lines) })
+        WhatsNewUiState.Visible(sections.map { WhatsNewSection(it.version.toString(), it.lines, it.name) })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WhatsNewUiState.Hidden)
 
     /** OK, Esc or a click outside. */
