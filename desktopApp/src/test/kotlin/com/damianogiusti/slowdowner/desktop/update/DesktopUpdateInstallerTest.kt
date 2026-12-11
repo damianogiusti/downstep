@@ -135,7 +135,7 @@ class DesktopUpdateInstallerTest {
         assertFalse(File(installed.parentFile, "Downstep (old)").exists())
         assertEquals("1.0.3", versionOf(File(trash, "Downstep (old)/app")))
         assertEquals("1.0.4", versionOf(File(installed, "app")))
-        assertFalse(File(installed.parentFile, "Downstep.update").exists())
+        assertTrue(installed.parentFile.list().orEmpty().none { it.startsWith("Downstep.update") })
     }
 
     @Test

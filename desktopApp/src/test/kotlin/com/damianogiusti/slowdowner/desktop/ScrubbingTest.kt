@@ -37,6 +37,29 @@ class ScrubbingTest {
     }
 
     @Test
+    fun `a Windows path under the home goes away too, after the home became a tilde`() {
+        val home = "C:\\Users\\Anna"
+        val message = "C:\\Users\\Anna\\Desktop\\My Band\\Downstep.update-1795563159373\\Downstep.exe"
+
+        assertEquals("<path>", scrubPaths(scrubHome(message, home)))
+        assertEquals("<path> (Access is denied)", scrubPaths("~\\Desktop\\Downstep\\Downstep.exe (Access is denied)"))
+    }
+
+    @Test
+    fun `a bracket inside a Windows path does not end it`() {
+        assertEquals(
+            "<path> (Access is denied)",
+            scrubPaths("C:\\Program Files (x86)\\Band\\Downstep.update-1795563159373\\x.dll (Access is denied)"),
+        )
+        assertEquals("<path>", scrubPaths("D:\\Music\\Downstep-windows-x64 (1)\\Downstep\\app\\resources\\sdengine.dll"))
+    }
+
+    @Test
+    fun `a network share is a path too`() {
+        assertEquals("Cannot write <path>", scrubPaths("Cannot write \\\\nas\\Music\\Band\\Downstep.exe"))
+    }
+
+    @Test
     fun `links and plain text are kept`() {
         val link = "https://www.youtube.com/watch?v=abc"
 
