@@ -73,7 +73,7 @@
     <string name="export_whole_track">Export the whole track</string>
     <string name="export_loop">Export the loop only</string>
     <string name="loop_track_new">New track from the loop</string>
-    <string name="loop_track_text">The loop becomes a new track in the library, with the original sound. It starts at the current speed and pitch.</string>
+    <string name="loop_track_text">The loop becomes a new track in the library, with the original sound, as it was imported: nothing you changed while listening is applied. It starts at the current speed and pitch.</string>
     <string name="loop_track_create">Create</string>
     <string name="loop_track_running">Creating the track… %1$d%</string>
     <string name="loop_track_running_hint">Cutting the loop from the original audio</string>

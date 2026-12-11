@@ -71,7 +71,7 @@
     <string name="export_whole_track">Esporta il brano intero</string>
     <string name="export_loop">Esporta solo il loop</string>
     <string name="loop_track_new">Nuovo brano dal loop</string>
-    <string name="loop_track_text">Il loop diventa un nuovo brano della libreria, con il suono originale. Parte con la velocità e il pitch attuali.</string>
+    <string name="loop_track_text">Il loop diventa un nuovo brano della libreria, con il suono originale, com'era quando l'hai importato: non si applica nulla di quello che hai cambiato durante l'ascolto. Parte con la velocità e il pitch attuali.</string>
     <string name="loop_track_create">Crea</string>
     <string name="loop_track_running">Creo il brano… %1$d%</string>
     <string name="loop_track_running_hint">Ritaglio il loop dall'audio originale</string>
