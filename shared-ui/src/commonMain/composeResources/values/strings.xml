@@ -285,6 +285,7 @@
     <!-- What's new after an update (desktop) -->
     <string name="whats_new_title">What's new</string>
     <string name="whats_new_version">Version %1$s</string>
+    <string name="whats_new_version_named">Version %1$s: %2$s</string>
     <string name="whats_new_ok">OK</string>
     <!-- Settings -->
     <string name="settings">Settings</string>

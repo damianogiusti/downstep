@@ -26,6 +26,7 @@ import com.damianogiusti.slowdowner.ui.resources.Res
 import com.damianogiusti.slowdowner.ui.resources.whats_new_ok
 import com.damianogiusti.slowdowner.ui.resources.whats_new_title
 import com.damianogiusti.slowdowner.ui.resources.whats_new_version
+import com.damianogiusti.slowdowner.ui.resources.whats_new_version_named
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -72,7 +73,9 @@ internal fun WhatsNewDialog(state: WhatsNewUiState.Visible, onClose: () -> Unit)
 @Composable
 private fun SectionContent(section: WhatsNewSection) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(Res.string.whats_new_version, section.version), style = MaterialTheme.typography.titleSmall)
+        val heading = section.name?.let { stringResource(Res.string.whats_new_version_named, section.version, it) }
+            ?: stringResource(Res.string.whats_new_version, section.version)
+        Text(heading, style = MaterialTheme.typography.titleSmall)
         section.lines.forEach { line ->
             Row {
                 Text("•", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 8.dp))
