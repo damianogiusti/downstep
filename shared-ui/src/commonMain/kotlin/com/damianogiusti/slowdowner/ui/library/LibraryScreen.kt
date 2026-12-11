@@ -3,6 +3,7 @@ package com.damianogiusti.slowdowner.ui.library
 import com.damianogiusti.slowdowner.ui.common.isDesktop
 import com.damianogiusti.slowdowner.ui.common.reportsTextInputFocus
 import com.damianogiusti.slowdowner.ui.resources.*
+import com.damianogiusti.slowdowner.ui.stems.BetaBadge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -473,6 +474,7 @@ private fun TrackMenu(actions: TrackMenuActions) {
                 DropdownMenuItem(
                     text = { Text(stringResource(if (stems.isSeparated) Res.string.stems_separate_again else Res.string.stems_separate)) },
                     leadingIcon = { Icon(painterResource(Res.drawable.ic_layers), null) },
+                    trailingIcon = { BetaBadge() },
                     onClick = {
                         expanded = false
                         stems.onSeparate()

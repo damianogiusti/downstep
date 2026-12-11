@@ -49,13 +49,40 @@ fun StemBanner(progress: StemProgress, onCancel: () -> Unit, modifier: Modifier 
     }
 }
 
+/**
+ * Marks the stem separation as a beta wherever it is offered or shown: the track menu, its dialogs and the
+ * Instruments switch of the player. One composable, so every place looks the same and the label goes in one change.
+ */
+@Composable
+internal fun BetaBadge(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(Res.string.stems_beta),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onTertiaryContainer,
+        maxLines = 1,
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.shapes.extraSmall)
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+    )
+}
+
+/** A dialog title followed by [BetaBadge]. */
+@Composable
+private fun BetaTitle(text: String) {
+    // Aligned on the first baseline: when a long title wraps, the badge stays level with its first line.
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text, modifier = Modifier.weight(1f, fill = false).alignByBaseline())
+        BetaBadge(Modifier.alignByBaseline())
+    }
+}
+
 /** First use: what is downloaded, how big and from where. On a deprecated Mac it adds the notice. */
 @Composable
 fun StemModelDialog(isDeprecatedPlatform: Boolean, onDownload: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(painterResource(Res.drawable.ic_layers), contentDescription = null) },
-        title = { Text(stringResource(Res.string.stems_model_title)) },
+        title = { BetaTitle(stringResource(Res.string.stems_model_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(Res.string.stems_model_text))
@@ -78,7 +105,7 @@ fun StemDeprecatedDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(painterResource(Res.drawable.ic_layers), contentDescription = null) },
-        title = { Text(stringResource(Res.string.stems_deprecated_title)) },
+        title = { BetaTitle(stringResource(Res.string.stems_deprecated_title)) },
         text = { Text(stringResource(Res.string.stems_deprecated_notice)) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(Res.string.stems_deprecated_continue)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },

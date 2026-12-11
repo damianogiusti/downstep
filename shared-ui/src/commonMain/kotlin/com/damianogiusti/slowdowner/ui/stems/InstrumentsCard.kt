@@ -95,7 +95,14 @@ private fun ModeChoice(mode: TrackMode, isEnabled: Boolean, onSelected: (TrackMo
                     activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ),
             ) {
-                Text(stringResource(if (option == TrackMode.STEMS) Res.string.instruments_mode_stems else Res.string.instruments_mode_full_track))
+                if (option == TrackMode.STEMS) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(Res.string.instruments_mode_stems), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        BetaBadge()
+                    }
+                } else {
+                    Text(stringResource(Res.string.instruments_mode_full_track))
+                }
             }
         }
     }

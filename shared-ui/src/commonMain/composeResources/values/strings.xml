@@ -282,6 +282,7 @@
     <string name="loop_zoom_description">Zoom on the loop, from %1$s to %2$s</string>
     <!-- Stem separation -->
     <string name="stems_separate">Separate instruments</string>
+    <string name="stems_beta">BETA</string>
     <string name="stems_separate_again">Separate again</string>
     <string name="stems_delete">Delete instruments</string>
     <string name="stems_marker_description">Instruments separated</string>
