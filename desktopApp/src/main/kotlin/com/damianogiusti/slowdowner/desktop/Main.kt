@@ -33,6 +33,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.damianogiusti.slowdowner.data.playback.DesktopPlaybackEngine
+import com.damianogiusti.slowdowner.data.playback.EngineCloseResult
 import com.damianogiusti.slowdowner.data.playback.EngineLibraryBlockedException
 import com.damianogiusti.slowdowner.data.playback.NativeEngine
 import com.damianogiusti.slowdowner.data.support.PreferencesSupportPromptStore
@@ -241,7 +242,8 @@ fun main() {
     }
     val quitStarted = TimeSource.Monotonic.markNow()
     QuitWatchdog.start(logger)
-    QuitWatchdog.step = "save"
+    val steps = QuitWatchdog.steps
+    steps.enter("save")
     // The last EQ edit may still wait for its pause: the process exits before that ends, and clearing
     // the ViewModels below does not wait for the save it starts.
     flushOnQuit?.let { flush ->
@@ -250,19 +252,26 @@ fun main() {
     }
     // The window is gone, but its ViewModels and the app work still run on the Swing thread: a track
     // left playing kept reading the position and hit the freed engine. Stopping them there, then
-    // freeing the engine there, means none of them is halfway through a call.
-    QuitWatchdog.step = "ui"
+    // closing the engine there, means none of them is halfway through a call: the engine refuses calls
+    // from then on, and only its native memory is freed on a thread of its own.
+    steps.enter("ui")
+    var engineClose: EngineCloseResult? = null
     SwingUtilities.invokeAndWait {
         viewModelOwner.viewModelStore.clear()
         appScope.cancel()
-        QuitWatchdog.step = "engine"
-        if (engine != null) KoinPlatform.getKoin().get<DesktopPlaybackEngine>().close()
+        steps.enter("engine")
+        // Bounded (see closeWithin): a decode in progress or an output device slow to let go can no
+        // longer hold this step until the watchdog halts the app.
+        if (engine != null) engineClose = KoinPlatform.getKoin().get<DesktopPlaybackEngine>().closeWithin()
     }
-    // Before stop(): it flushes, so the line leaves with the rest. Over 10 s the watchdog halts instead.
-    if (quitStarted.elapsedNow() > SLOW_QUIT) logger.i("Slow quit", mapOf("seconds" to "3-10"))
-    QuitWatchdog.step = "crash-reporting"
+    // Before stop(): it flushes, so these lines leave with the rest. Over 10 s the watchdog halts instead.
+    engineClose?.let(::engineLeftWaiting)?.let { waiting ->
+        logger.w("Engine not freed on quit", properties = mapOf("waitingFor" to waiting))
+    }
+    if (quitStarted.elapsedNow() > SLOW_QUIT) logger.i("Slow quit", mapOf("seconds" to "3-10", "step" to steps.slowest()))
+    steps.enter("crash-reporting")
     CrashReporting.stop()
-    QuitWatchdog.step = "instance"
+    steps.enter("instance")
     instance.close()
     exitProcess(0)
 }
@@ -275,19 +284,25 @@ private val SLOW_QUIT = 3.seconds
  * stuck hook is one of the things that can hold the process.
  */
 private object QuitWatchdog {
-    @Volatile
-    var step = "save"
+    val steps = QuitSteps()
 
     fun start(logger: Logger, timeout: kotlin.time.Duration = 10.seconds) {
         thread(isDaemon = true, name = "quit-watchdog") {
             Thread.sleep(timeout.inWholeMilliseconds)
             runCatching {
-                logger.w("Quit is stuck", properties = mapOf("step" to step))
+                logger.w("Quit is stuck", properties = mapOf("step" to steps.current))
                 CrashReporting.flush(2.seconds)
             }
             Runtime.getRuntime().halt(0)
         }
     }
+}
+
+/** What the engine's close stopped waiting for, as a log property; null when the engine was freed. */
+internal fun engineLeftWaiting(result: EngineCloseResult): String? = when (result) {
+    EngineCloseResult.FREED -> null
+    EngineCloseResult.CALLS_STILL_RUNNING -> "calls"
+    EngineCloseResult.FREE_STILL_RUNNING -> "free"
 }
 
 /** Few values on purpose: they become a property in Sentry. */
