@@ -33,12 +33,15 @@ endif()
 include(FetchContent)
 
 set(BUNGEE_BUILD_SHARED_LIBRARY OFF CACHE BOOL "" FORCE)
+# Only the sources here, built below once pffft is in place. Bungee v2.4.8 points its pffft submodule
+# at bitbucket.org/jpommier/pffft, which is gone (HTTP 410 since December 2026); later Bungee
+# versions moved it to GitHub. Same commit, fetched from there.
 FetchContent_Declare(bungee
   GIT_REPOSITORY https://github.com/bungee-audio-stretch/bungee.git
   GIT_TAG v2.4.8
   GIT_SHALLOW ON
-  GIT_SUBMODULES submodules/eigen submodules/pffft submodules/cxxopts
-  EXCLUDE_FROM_ALL)
+  GIT_SUBMODULES submodules/eigen submodules/cxxopts
+  SOURCE_SUBDIR do-not-build)
 
 # Only the sources: miniaudio is compiled below as a single translation unit.
 FetchContent_Declare(miniaudio
@@ -56,6 +59,18 @@ FetchContent_Declare(lame
   SOURCE_SUBDIR do-not-build)
 
 FetchContent_MakeAvailable(bungee miniaudio lame)
+
+# The commit Bungee v2.4.8 pins. A cached copy of Bungee (CI's FETCHCONTENT_SOURCE_DIR_BUNGEE) already
+# holds it: then nothing is fetched.
+if(NOT EXISTS "${bungee_SOURCE_DIR}/submodules/pffft/pffft.c")
+  FetchContent_Declare(pffft
+    GIT_REPOSITORY https://github.com/bungee-audio-stretch/pffft.git
+    GIT_TAG 02fe7715a5bf8bfd914681c53429600f94e0f536
+    SOURCE_DIR "${bungee_SOURCE_DIR}/submodules/pffft"
+    SOURCE_SUBDIR do-not-build)
+  FetchContent_MakeAvailable(pffft)
+endif()
+add_subdirectory("${bungee_SOURCE_DIR}" "${bungee_BINARY_DIR}" EXCLUDE_FROM_ALL)
 
 set(LAME_DIR ${lame_SOURCE_DIR}/libmp3lame)
 if(WIN32)
