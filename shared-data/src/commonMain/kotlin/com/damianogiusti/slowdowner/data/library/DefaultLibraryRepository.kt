@@ -43,25 +43,44 @@ class DefaultLibraryRepository(
         url: String,
         onProgress: (ImportProgress) -> Unit,
     ): ImportResult = withContext(dispatcher) {
-        mapErrors(onIoError = ImportResult.NetworkError, source = SOURCE_YOUTUBE, url = url) {
-            onProgress(ImportProgress.Resolving)
-            val audio = youTube.resolve(url)
-            val id = "yt_${audio.id}"
-            store.find(id)?.let { return@mapErrors it }
-
-            // Stream URLs expire within hours: keep the file, never the URL.
-            val target = store.fileFor(id, audio.extension)
-            withPlayableFile(target) { download ->
-                http.download(audio.streamUrl, download) { done, total ->
-                    onProgress(ImportProgress.Downloading(audio.title, done, total))
-                }
+        val attempt = ImportAttempt(source = SOURCE_YOUTUBE, url = url)
+        mapErrors(onIoError = ImportResult.NetworkError, attempt = attempt) {
+            try {
+                importVideo(url, onProgress)
+            } catch (e: HttpStatusException) {
+                if (e.status !in STREAM_REFUSED_STATUSES) throw e
+                // Stream URLs are signed and expire, and YouTube refuses some for a while: users who
+                // try again by hand seconds later succeed. A fresh resolve gets a new URL, maybe of
+                // another format, so the download starts over instead of resuming. Once only: a
+                // second refusal goes to mapErrors.
+                attempt.hasRetried = true
+                logger.w(
+                    "Import stream refused, resolving again",
+                    properties = mapOf("source" to SOURCE_YOUTUBE, "status" to e.status.toString()),
+                )
+                importVideo(url, onProgress)
             }
-            LibraryTrackDto(id, audio.title, target.path, url, now()).also { store.add(it) }
         }
     }
 
+    private suspend fun importVideo(url: String, onProgress: (ImportProgress) -> Unit): LibraryTrackDto {
+        onProgress(ImportProgress.Resolving)
+        val audio = youTube.resolve(url)
+        val id = "yt_${audio.id}"
+        store.find(id)?.let { return it }
+
+        // Stream URLs expire within hours: keep the file, never the URL.
+        val target = store.fileFor(id, audio.extension)
+        withPlayableFile(target) { download ->
+            http.download(audio.streamUrl, download) { done, total ->
+                onProgress(ImportProgress.Downloading(audio.title, done, total))
+            }
+        }
+        return LibraryTrackDto(id, audio.title, target.path, url, now()).also { store.add(it) }
+    }
+
     override suspend fun importDocument(contentUri: String): ImportResult = withContext(dispatcher) {
-        mapErrors(onIoError = ImportResult.Unavailable, source = SOURCE_FILE, url = null) {
+        mapErrors(onIoError = ImportResult.Unavailable, attempt = ImportAttempt(source = SOURCE_FILE, url = null)) {
             val name = documents.displayName(contentUri) ?: DEFAULT_NAME
             val id = "local_${newId()}"
             val target = store.fileFor(id, name.substringAfterLast('.', DEFAULT_EXTENSION))
@@ -71,7 +90,7 @@ class DefaultLibraryRepository(
     }
 
     override suspend fun addRenderedTrack(file: ExportedFile, title: String): ImportResult = withContext(dispatcher) {
-        mapErrors(onIoError = ImportResult.Failure(IOException("Cannot add the track")), source = SOURCE_RENDER, url = null) {
+        mapErrors(onIoError = ImportResult.Failure(IOException("Cannot add the track")), attempt = ImportAttempt(source = SOURCE_RENDER, url = null)) {
             val rendered = File(file.path)
             val id = "local_${newId()}"
             val target = store.fileFor(id, rendered.extension.ifEmpty { DEFAULT_EXTENSION })
@@ -125,24 +144,32 @@ class DefaultLibraryRepository(
 
     private inline fun mapErrors(
         onIoError: ImportResult,
-        source: String,
-        url: String?,
+        attempt: ImportAttempt,
         block: () -> LibraryTrackDto,
     ): ImportResult = try {
         val track = block()
-        logger.i("Import finished", mapOf("source" to source, "extension" to File(track.filePath).extension.lowercase()))
+        logger.i("Import finished", mapOf("source" to attempt.source, "extension" to File(track.filePath).extension.lowercase()))
         ImportResult.Success(LibraryTrackMapper.toDomain(track))
     } catch (e: CancellationException) {
         throw e
+    } catch (e: NotSingleVideoException) {
+        // The user picked a search page, a channel or a playlist: a wrong link, not a bug of ours.
+        val properties = mapOf("source" to attempt.source, "reason" to e.reason) + link(attempt.url)
+        logger.w("Import link is not one video", properties = properties)
+        ImportResult.NotSingleVideo
     } catch (e: StreamUnavailableException) {
         // Many of these at once usually mean YouTube changed and the extractor needs an update.
-        logger.w("Import unavailable", e, mapOf("source" to source) + link(url))
+        logger.w("Import unavailable", e, mapOf("source" to attempt.source) + link(attempt.url))
         ImportResult.Unavailable
     } catch (e: HttpStatusException) {
-        val properties = mapOf("source" to source, "status" to e.status.toString()) + link(url)
+        val properties = mapOf(
+            "source" to attempt.source,
+            "status" to e.status.toString(),
+            "retried" to attempt.hasRetried.toString(),
+        ) + link(attempt.url)
         if (e.status < HTTP_SERVER_ERROR) {
-            // The stream was refused (403, 404): usually YouTube changed and the extractor needs an
-            // update. Retrying does not help, so it is not a network error for the user.
+            // The stream was refused (403, 404), after a fresh resolve for 403 and 410: usually YouTube
+            // changed and the extractor needs an update. It is not a network error for the user.
             logger.e("Import refused by the server", e, properties)
             ImportResult.Unavailable
         } else {
@@ -151,11 +178,16 @@ class DefaultLibraryRepository(
         }
     } catch (e: IOException) {
         // Timeouts, dropped connections, a full disk: the user's side.
-        logger.w("Import I/O error", e, mapOf("source" to source) + link(url))
+        logger.w("Import I/O error", e, mapOf("source" to attempt.source) + link(attempt.url))
         onIoError
     } catch (e: Exception) {
-        logger.failure("Import failed", e, mapOf("source" to source) + link(url))
+        logger.failure("Import failed", e, mapOf("source" to attempt.source) + link(attempt.url))
         ImportResult.Failure(e)
+    }
+
+    /** What the logs of one import say about it. [url] is null for a file. */
+    private class ImportAttempt(val source: String, val url: String?) {
+        var hasRetried = false
     }
 
     /**
@@ -179,6 +211,8 @@ class DefaultLibraryRepository(
         const val SOURCE_FILE = "file"
         const val SOURCE_RENDER = "render"
         const val HTTP_SERVER_ERROR = 500
+        /** Forbidden and Gone: what a stream URL that expired or was refused answers. */
+        val STREAM_REFUSED_STATUSES = setOf(403, 410)
         const val DEFAULT_NAME = "audio"
         const val DEFAULT_EXTENSION = "bin"
         val MP4_EXTENSIONS = setOf("m4a", "mp4")

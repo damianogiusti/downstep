@@ -56,7 +56,8 @@ class CreateTrackFromLoopUseCase(
             val track = when (val added = library.addRenderedTrack(file, trimmed)) {
                 is ImportResult.Success -> added.track
                 is ImportResult.Failure -> return@withContext CreateTrackResult.Failure(added.cause)
-                ImportResult.Unavailable, ImportResult.NetworkError ->
+                // A rendered file is never a YouTube link: NotSingleVideo cannot come from here.
+                ImportResult.Unavailable, ImportResult.NetworkError, ImportResult.NotSingleVideo ->
                     return@withContext CreateTrackResult.Failure(IllegalStateException("Cannot add the track"))
             }
             practice.saveLastState(track.id, settings.copy(loop = LoopRegion.WHOLE_FILE))

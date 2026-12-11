@@ -70,6 +70,7 @@ class ImportViewModel(
             when (result) {
                 is ImportResult.Success -> _importedTracks.send(result.track)
                 ImportResult.Unavailable -> _messages.send(UiMessage(Res.string.error_unavailable))
+                ImportResult.NotSingleVideo -> _messages.send(UiMessage(Res.string.error_not_single_video))
                 ImportResult.NetworkError -> _messages.send(UiMessage(Res.string.error_network))
                 is ImportResult.Failure -> _messages.send(
                     UiMessage(Res.string.error_generic, listOf(result.cause.message.orEmpty())),

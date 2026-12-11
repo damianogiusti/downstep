@@ -133,6 +133,83 @@ class NewPipeYouTubeStreamDataSourceTest {
     }
 
     @Test
+    fun `takes a link to one video`() {
+        val video = "dQw4w9WgXcQ"
+        listOf(
+            "https://www.youtube.com/watch?v=$video",
+            "https://youtube.com/watch?feature=share&v=$video&t=42",
+            "https://m.youtube.com/watch?v=$video",
+            "https://music.youtube.com/watch?v=$video&si=token",
+            "https://www.youtube.com/watch?v=$video&list=PLa1b2c3d4e5f6",
+            "https://www.youtube.com/watch?list=PLa1b2c3d4e5f6&v=$video#top",
+            "https://youtu.be/$video",
+            "https://youtu.be/$video?si=token",
+            "https://www.youtube.com/shorts/$video",
+            "https://youtube.com/shorts/$video?feature=share",
+            "https://www.youtube.com/live/$video",
+            "https://www.youtube.com/embed/$video",
+        ).forEach { assertNull(it, notSingleVideoReason(it)) }
+    }
+
+    @Test
+    fun `tells why a link is not one video`() {
+        mapOf(
+            "https://www.youtube.com/results?search_query=slow+song" to NotSingleVideoReason.SEARCH,
+            "https://m.youtube.com/results?search_query=slow+song" to NotSingleVideoReason.SEARCH,
+            "https://www.youtube.com/playlist?list=PLa1b2c3d4e5f6" to NotSingleVideoReason.PLAYLIST,
+            "https://music.youtube.com/playlist?list=OLAK5uy_a1b2c3" to NotSingleVideoReason.PLAYLIST,
+            "https://www.youtube.com/watch?list=PLa1b2c3d4e5f6&index=3" to NotSingleVideoReason.PLAYLIST,
+            "https://www.youtube.com/@someband" to NotSingleVideoReason.CHANNEL,
+            "https://www.youtube.com/@someband/videos" to NotSingleVideoReason.CHANNEL,
+            "https://www.youtube.com/channel/UCa1b2c3d4e5f6" to NotSingleVideoReason.CHANNEL,
+            "https://www.youtube.com/c/SomeBand" to NotSingleVideoReason.CHANNEL,
+            "https://www.youtube.com/user/someband" to NotSingleVideoReason.CHANNEL,
+            "https://www.youtube.com/" to NotSingleVideoReason.OTHER,
+            "https://www.youtube.com" to NotSingleVideoReason.OTHER,
+            "https://www.youtube.com/feed/subscriptions" to NotSingleVideoReason.OTHER,
+            "https://www.youtube.com/watch" to NotSingleVideoReason.OTHER,
+            "https://www.youtube.com/watch?v=" to NotSingleVideoReason.OTHER,
+            "https://www.youtube.com/shorts/" to NotSingleVideoReason.OTHER,
+            "https://youtu.be/" to NotSingleVideoReason.OTHER,
+            "https://vimeo.com/123" to NotSingleVideoReason.OTHER,
+        ).forEach { (link, reason) -> assertEquals(link, reason, notSingleVideoReason(link)) }
+    }
+
+    @Test
+    fun `a YouTube link that is not one video is still found, so the import can say why`() {
+        val search = "https://www.youtube.com/results?search_query=slow+song"
+
+        assertEquals(search, dataSource.findSupportedUrl("Look: $search"))
+    }
+
+    @Test
+    fun `with several links the first video wins`() {
+        assertEquals(
+            "https://youtu.be/dQw4w9WgXcQ",
+            dataSource.findSupportedUrl("https://www.youtube.com/@someband then https://youtu.be/dQw4w9WgXcQ"),
+        )
+    }
+
+    @Test
+    fun `a link that is not one video never reaches NewPipe`() {
+        var created = 0
+        val lazy = NewPipeYouTubeStreamDataSource {
+            created++
+            OfflineDownloader()
+        }
+
+        listOf(
+            "https://www.youtube.com/results?search_query=slow+song" to "search",
+            // A playlist link with no video: once the playlist is dropped, nothing is left.
+            "https://www.youtube.com/watch?list=PLa1b2c3d4e5f6" to "playlist",
+        ).forEach { (link, reason) ->
+            val error = runCatching { lazy.resolve(link) }.exceptionOrNull()
+            assertEquals(link, reason, (error as? NotSingleVideoException)?.reason)
+        }
+        assertEquals(0, created)
+    }
+
+    @Test
     fun `rejects other hosts and plain text`() {
         assertNull(dataSource.findSupportedUrl("https://vimeo.com/123"))
         assertNull(dataSource.findSupportedUrl("https://notyoutube.com/watch?v=abc"))
