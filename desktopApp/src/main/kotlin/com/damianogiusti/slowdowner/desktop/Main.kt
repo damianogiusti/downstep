@@ -336,8 +336,13 @@ private fun startEngine(logger: Logger): EngineStart = runCatching {
 }
     // The app is useless without it: the most important line of all.
     .onFailure {
-        val reason = if (it is EngineLibraryBlockedException) "blocked_by_policy" else "load_failed"
-        logger.e("Cannot start the audio engine", it, mapOf("reason" to reason))
+        if (it is EngineLibraryBlockedException) {
+            // Windows' choice, not a bug of ours (DOWNSTEP-F, DOWNSTEP-H): a warning, not an issue. The
+            // screen tells the user what to do; "library" says which DLL was refused.
+            logger.w("Cannot start the audio engine", it, mapOf("reason" to "blocked_by_policy", "library" to it.library))
+        } else {
+            logger.e("Cannot start the audio engine", it, mapOf("reason" to "load_failed"))
+        }
     }
     .getOrElse { EngineStart(null, hasAudioOutput = false, isBlockedByPolicy = it is EngineLibraryBlockedException) }
 
