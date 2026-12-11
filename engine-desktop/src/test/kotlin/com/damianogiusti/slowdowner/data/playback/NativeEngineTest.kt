@@ -15,6 +15,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Every native call, once. They are `invokeExact` calls: a cast or an argument type that does not
@@ -105,6 +107,17 @@ class NativeEngineTest {
         } finally {
             stem.delete()
         }
+    }
+
+    @Test
+    fun `a bounded close frees the engine and refuses later calls`() {
+        val native = NativeEngine.manual(RATE)
+        assertTrue(native.open(file.path))
+        assertTrue(native.closeWithin(5.seconds))
+        assertFailsWith<IllegalStateException> { native.isOpen }
+        // Already closed: nothing left to free.
+        assertTrue(native.closeWithin(Duration.ZERO))
+        native.close()
     }
 
     @Test

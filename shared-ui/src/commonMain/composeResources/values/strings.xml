@@ -26,6 +26,7 @@
     <string name="error_track_too_long">"%1$s" is too long to open: Downstep keeps the whole track in memory. Try a shorter part of it.</string>
     <string name="error_unsupported_link">Link not supported. Share a YouTube link.</string>
     <string name="error_unsupported_link_desktop">Link not supported. Paste a YouTube link.</string>
+    <string name="error_not_single_video">This link does not lead to a single video. Open the video you want and use its link.</string>
     <string name="error_import_running">An import is already running.</string>
     <string name="error_unsupported_file">Downstep cannot open this kind of file. Choose an audio file: MP3, M4A, WAV, FLAC, AAC, AIFF or MP4.</string>
     <string name="error_unavailable">Content not available, or no audio to download.</string>
@@ -233,7 +234,7 @@
 
     <string name="error_unsupported_cpu">This processor is not supported by the audio engine (NEON is required).</string>
     <string name="error_engine_unavailable">The audio engine did not start: its library is missing or does not load.</string>
-    <string name="error_engine_blocked">Windows blocked the audio engine: Smart App Control or a security policy of this PC does not let its library load. If an organization manages this PC, ask its IT to allow Downstep.</string>
+    <string name="error_engine_blocked">Windows blocked the audio engine: Smart App Control or a security policy of this PC does not let its library load. Close Downstep and open it again in a few minutes: Windows sometimes lets it through on a later try. If an organization manages this PC, ask its IT to allow Downstep.</string>
     <string name="error_no_audio_output">No audio output found, so playback is off. Connect speakers or headphones and restart Downstep.</string>
 
     <!-- Desktop menu bar -->
@@ -284,6 +285,7 @@
     <!-- What's new after an update (desktop) -->
     <string name="whats_new_title">What's new</string>
     <string name="whats_new_version">Version %1$s</string>
+    <string name="whats_new_version_named">Version %1$s: %2$s</string>
     <string name="whats_new_ok">OK</string>
     <!-- Settings -->
     <string name="settings">Settings</string>

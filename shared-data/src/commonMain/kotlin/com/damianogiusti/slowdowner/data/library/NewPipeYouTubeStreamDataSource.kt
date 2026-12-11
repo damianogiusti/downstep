@@ -20,10 +20,18 @@ class NewPipeYouTubeStreamDataSource(downloader: (() -> Downloader)? = null) : Y
     // NewPipe keeps its downloader in a static: once per process, whichever thread imports first.
     private val initialized = lazy { downloader?.let { NewPipe.init(it()) } }
 
-    override fun findSupportedUrl(text: String?): String? =
-        text?.let { URL.find(it)?.value }?.takeIf { YOUTUBE_URL.containsMatchIn(it) }
+    /**
+     * A YouTube link that is not one video is still returned: the import then says why it cannot
+     * take it, instead of calling it an unsupported link. With several links, the first video wins.
+     */
+    override fun findSupportedUrl(text: String?): String? {
+        val links = URL.findAll(text.orEmpty()).map { it.value }.filter(YOUTUBE_URL::containsMatchIn).toList()
+        return links.firstOrNull { notSingleVideoReason(it) == null } ?: links.firstOrNull()
+    }
 
     override fun resolve(url: String): ResolvedAudioDto {
+        // Checked before NewPipe, which would fail with a generic "URL not accepted".
+        notSingleVideoReason(url)?.let { throw NotSingleVideoException(it.logValue) }
         initialized.value
         val info = try {
             StreamInfo.getInfo(withoutPlaylist(url))

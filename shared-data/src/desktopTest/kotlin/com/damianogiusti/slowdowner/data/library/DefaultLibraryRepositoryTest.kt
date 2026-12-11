@@ -112,17 +112,63 @@ class DefaultLibraryRepositoryTest {
         http.error = IOException("offline")
 
         assertEquals(ImportResult.NetworkError, repository().importFromUrl(URL) {})
+        assertEquals(1, youTube.resolveCount)
         assertTrue(store.tracks.value.isEmpty())
         assertTrue(logger.at('E').isEmpty())
         assertEquals(mapOf("source" to "youtube", "url" to URL), logger.at('W').single().properties)
     }
 
     @Test
-    fun `when YouTube refuses the stream then it is unavailable and an error`() = runTest {
+    fun `when YouTube refuses the stream once then the video is resolved again and imported`() = runTest {
+        http.errors += HttpStatusException(403)
+        val progress = mutableListOf<ImportProgress>()
+
+        val result = repository().importFromUrl(URL) { progress += it }
+
+        assertTrue(result is ImportResult.Success)
+        assertEquals(2, youTube.resolveCount)
+        assertEquals(listOf("https://stream"), http.downloadedUrls)
+        assertEquals(2, progress.count { it == ImportProgress.Resolving })
+        val retry = logger.at('W').single()
+        assertEquals("Import stream refused, resolving again", retry.message)
+        assertEquals(mapOf("source" to "youtube", "status" to "403"), retry.properties)
+        assertTrue(logger.at('E').isEmpty())
+        // The refused attempt leaves no staging file behind.
+        assertEquals(listOf(File((result as ImportResult.Success).track.filePath)), folder.root.listFiles()!!.toList())
+    }
+
+    @Test
+    fun `when an expired stream is gone then the video is resolved again`() = runTest {
+        http.errors += HttpStatusException(410)
+
+        assertTrue(repository().importFromUrl(URL) {} is ImportResult.Success)
+        assertEquals(2, youTube.resolveCount)
+    }
+
+    @Test
+    fun `when YouTube refuses the stream twice then it is unavailable and an error that says it retried`() = runTest {
         http.error = HttpStatusException(403)
 
         assertEquals(ImportResult.Unavailable, repository().importFromUrl(URL) {})
-        assertEquals(mapOf("source" to "youtube", "status" to "403", "url" to URL), logger.at('E').single().properties)
+        assertEquals(2, youTube.resolveCount)
+        assertEquals(
+            mapOf("source" to "youtube", "status" to "403", "retried" to "true", "url" to URL),
+            logger.at('E').single().properties,
+        )
+        assertTrue(store.tracks.value.isEmpty())
+    }
+
+    @Test
+    fun `when the stream is not found then it is not retried`() = runTest {
+        http.error = HttpStatusException(404)
+
+        assertEquals(ImportResult.Unavailable, repository().importFromUrl(URL) {})
+        assertEquals(1, youTube.resolveCount)
+        assertEquals(
+            mapOf("source" to "youtube", "status" to "404", "retried" to "false", "url" to URL),
+            logger.at('E').single().properties,
+        )
+        assertTrue(logger.at('W').isEmpty())
     }
 
     @Test
@@ -130,8 +176,29 @@ class DefaultLibraryRepositoryTest {
         http.error = HttpStatusException(503)
 
         assertEquals(ImportResult.NetworkError, repository().importFromUrl(URL) {})
-        assertEquals(mapOf("source" to "youtube", "status" to "503", "url" to URL), logger.at('W').single().properties)
+        assertEquals(1, youTube.resolveCount)
+        assertEquals(
+            mapOf("source" to "youtube", "status" to "503", "retried" to "false", "url" to URL),
+            logger.at('W').single().properties,
+        )
         assertTrue(logger.at('E').isEmpty())
+    }
+
+    @Test
+    fun `when the link is not one video then the result says so and it is only a warning`() = runTest {
+        youTube.error = NotSingleVideoException("search")
+
+        val result = repository().importFromUrl("https://www.youtube.com/results?search_query=private+words") {}
+
+        assertEquals(ImportResult.NotSingleVideo, result)
+        assertTrue(logger.at('E').isEmpty())
+        val line = logger.at('W').single()
+        assertEquals("Import link is not one video", line.message)
+        // The search words are dropped with the rest of the query.
+        assertEquals(
+            mapOf("source" to "youtube", "reason" to "search", "url" to "https://www.youtube.com/results"),
+            line.properties,
+        )
     }
 
     @Test
@@ -247,17 +314,25 @@ class DefaultLibraryRepositoryTest {
 
     private class FakeYouTubeStreamDataSource : YouTubeStreamDataSource {
         var error: Exception? = null
+        var resolveCount = 0
         override fun findSupportedUrl(text: String?) = text
         override fun resolve(url: String): ResolvedAudioDto {
+            resolveCount++
             error?.let { throw it }
             return ResolvedAudioDto(id = "abc", title = "Song", streamUrl = "https://stream", extension = "m4a")
         }
     }
 
     private class FakeHttpFileDataSource : HttpFileDataSource {
+        /** Thrown on every download. */
         var error: Exception? = null
+        /** Thrown once each, in order, before [error]. */
+        val errors = ArrayDeque<Exception>()
         val downloadedUrls = mutableListOf<String>()
         override suspend fun download(url: String, target: File, onProgress: (Long, Long) -> Unit) {
+            // Like OkHttpFileDataSource, a refused chunk can come after a partial write.
+            target.writeBytes(byteArrayOf(0))
+            errors.removeFirstOrNull()?.let { throw it }
             error?.let { throw it }
             downloadedUrls += url
             target.writeBytes(byteArrayOf(1, 2, 3))

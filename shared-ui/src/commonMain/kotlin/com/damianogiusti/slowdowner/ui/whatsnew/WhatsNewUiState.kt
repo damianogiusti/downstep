@@ -7,4 +7,5 @@ sealed interface WhatsNewUiState {
     data class Visible(val sections: List<WhatsNewSection>) : WhatsNewUiState
 }
 
-data class WhatsNewSection(val version: String, val lines: List<String>)
+/** [name]: the update's name, null for most versions. */
+data class WhatsNewSection(val version: String, val lines: List<String>, val name: String? = null)

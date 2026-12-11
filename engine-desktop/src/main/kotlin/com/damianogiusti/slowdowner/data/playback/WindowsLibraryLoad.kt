@@ -15,7 +15,14 @@ import java.nio.file.Path
  * Windows refused to load the engine's code by policy (Smart App Control, App Control for Business,
  * AppLocker), not because a file is missing or broken. [cause] is the load error.
  */
-class EngineLibraryBlockedException(cause: Throwable) : Exception("Windows blocked the engine library by policy", cause)
+/** [library] says which DLL Windows refused: "engine" (sdengine.dll) or "lame" (mp3lame.dll). */
+class EngineLibraryBlockedException(cause: Throwable, val library: String = ENGINE) :
+    Exception("Windows blocked the engine library by policy", cause) {
+    companion object {
+        const val ENGINE = "engine"
+        const val LAME = "lame"
+    }
+}
 
 /**
  * The Windows error code of loading a DLL. Java's UnsatisfiedLinkError only carries the system's text,
@@ -38,7 +45,11 @@ internal object WindowsLibraryLoad {
      * policy, else [error] itself. Only after a failure: it loads the DLL again just to read the code.
      */
     fun explain(library: Path, error: Throwable): Throwable =
-        if (isBlockedByPolicy(runCatching { errorCode(library) }.getOrNull())) EngineLibraryBlockedException(error) else error
+        if (isBlockedByPolicy(runCatching { errorCode(library) }.getOrNull())) EngineLibraryBlockedException(error, libraryKind(library)) else error
+
+    /** Few values on purpose: a log property. */
+    fun libraryKind(library: Path): String =
+        if (library.fileName.toString().lowercase().startsWith("mp3lame")) EngineLibraryBlockedException.LAME else EngineLibraryBlockedException.ENGINE
 
     /** GetLastError of LoadLibraryW on [library]; null when it loads or off Windows. */
     fun errorCode(library: Path): Int? {

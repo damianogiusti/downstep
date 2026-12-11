@@ -13,6 +13,7 @@ import java.lang.foreign.ValueLayout.JAVA_INT
 import java.lang.foreign.ValueLayout.JAVA_LONG
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.time.Duration
 
 /**
  * One instance of the C engine (`engine/include/sdengine.h`) through FFM. A thin 1:1 wrapper: the
@@ -215,6 +216,23 @@ class NativeEngine private constructor(private val api: Api, private val nativeH
     override fun close() {
         if (isDestroyed) return
         isDestroyed = true
+        destroy()
+    }
+
+    /**
+     * As [close], but the native side is freed on a thread of its own, waited for at most [timeout].
+     * The instance refuses calls from the start, whatever this returns. False when the free is still
+     * running: with an output device it joins the audio thread with no time limit
+     * (miniaudio's ma_device_uninit), and a stalled device can keep it there.
+     */
+    @Synchronized
+    fun closeWithin(timeout: Duration): Boolean {
+        if (isDestroyed) return true
+        isDestroyed = true
+        return runWithin(timeout, DESTROY_THREAD) { destroy() }
+    }
+
+    private fun destroy() {
         api.destroy.invokeExact(nativeHandle)
     }
 
@@ -228,6 +246,7 @@ class NativeEngine private constructor(private val api: Api, private val nativeH
         const val EXPORT_SOUND_CURRENT = 0
         const val EXPORT_SOUND_ORIGINAL = 1
         private const val OPEN_ERROR_TEXT_BYTES = 256
+        private const val DESTROY_THREAD = "engine-destroy"
 
         /** System property with the path of `libsdengine`. Set by Gradle for tests. */
         const val LIBRARY_PROPERTY = "slowdowner.engine.library"

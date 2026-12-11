@@ -1,6 +1,7 @@
 package com.damianogiusti.slowdowner.data.playback
 
 import java.io.File
+import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -12,6 +13,13 @@ import kotlin.test.assertTrue
 class WindowsLibraryLoadTest {
 
     private val isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows")
+
+    @Test
+    fun `a blocked library is told by name, never by path`() {
+        assertEquals("lame", WindowsLibraryLoad.libraryKind(Path.of("C:", "Apps", "Downstep", "app", "resources", "mp3lame.dll")))
+        assertEquals("engine", WindowsLibraryLoad.libraryKind(Path.of("C:", "Apps", "Downstep", "app", "resources", "sdengine.dll")))
+        assertEquals("engine", WindowsLibraryLoad.libraryKind(Path.of("libsdengine.dylib")))
+    }
 
     @Test
     fun `application control and group policy codes are a policy block`() {

@@ -34,6 +34,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /** Through the real C++ engine in manual mode: the test pulls the audio, nothing plays. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -77,6 +79,36 @@ class DesktopPlaybackEngineTest {
                 assertTrue(opened != null)
                 // Closed: a later open is refused, not a call into freed memory.
                 assertTrue(engine.openFile(long.path) is FileOpenResult.Failed)
+                scope.cancel()
+            }
+        } finally {
+            long.delete()
+        }
+    }
+
+    @Test
+    fun `when closed during a decode then close returns within its bound`() {
+        // Quitting during a long open waited for the whole decode on the Swing thread. Whether the decode
+        // is still running when close starts depends on the machine: the bound must hold either way.
+        val long = toneFile(seconds = 120)
+        try {
+            repeat(6) { round ->
+                val scope = CoroutineScope(Dispatchers.Default)
+                val native = NativeEngine.manual(RATE)
+                val engine = DesktopPlaybackEngine(native, scope)
+                val decode = thread { engine.openFile(long.path) }
+                Thread.sleep((round * 3).toLong())
+                val started = TimeSource.Monotonic.markNow()
+                val result = engine.closeWithin(callsTimeout = 1.milliseconds, freeTimeout = 5.seconds)
+                val waited = started.elapsedNow()
+                decode.join(30_000)
+                assertFalse(decode.isAlive, "the decode never returned")
+                assertTrue(waited < 2.seconds, "close waited $waited")
+                assertTrue(result != EngineCloseResult.FREE_STILL_RUNNING, "result $result")
+                assertTrue(engine.openFile(long.path) is FileOpenResult.Failed)
+                assertEquals(result, engine.closeWithin())
+                // Left allocated if the decode outlasted the wait: free it now that the decode is over.
+                native.close()
                 scope.cancel()
             }
         } finally {
