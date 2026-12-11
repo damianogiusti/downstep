@@ -171,7 +171,12 @@ object CrashReporting {
  */
 internal fun scrubPaths(text: String?): String? = text?.replace(PATH, "<path>")
 
-private val PATH = Regex("""(?<=^|[\s'"(\[=])(?:file:/+|[A-Za-z]:[\\/]|~?/)[^\n]*?(?=\s\(|:\s|\n|$)""")
+// Starts: "~\" too (on Windows scrubHome leaves a path under the home as ~\Desktop\...), and "\\" for a
+// network share. Ends at " (" only when that bracket closes the line, as in "(Access is denied)": a
+// bracket inside a path, like "Program Files (x86)" or "Downstep-windows-x64 (1)", is part of it.
+private val PATH = Regex(
+    """(?<=^|[\s'"(\[=])(?:file:/+|[A-Za-z]:[\\/]|~[\\/]|\\\\|/)[^\n]*?(?=\s\([^()\n]*\)(?=\n|$)|:\s|\n|$)""",
+)
 
 /** Also the forms a Windows home takes in URLs and Java paths: `C:/Users/anna`, `file:///c:/Users/anna`. */
 internal fun scrubHome(text: String?, home: String? = System.getProperty("user.home")): String? {

@@ -4,7 +4,13 @@ import com.damianogiusti.slowdowner.data.update.UpdateInstaller
 import com.damianogiusti.slowdowner.logging.Logger
 import java.io.File
 import java.io.IOException
+import java.nio.file.AccessDeniedException
+import java.nio.file.FileAlreadyExistsException
+import java.nio.file.FileStore
+import java.nio.file.Files
+import java.nio.file.NoSuchFileException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * The app downloads its update itself, and that is what keeps macOS and Windows quiet: a browser
@@ -61,13 +67,43 @@ class DesktopUpdateInstaller(
     }
 
     private fun prepareWindows(folder: File, zip: File, version: String) {
-        val staged = stagedCopy(AppInstallation.WindowsFolder(folder), workDir)
-        clearStagedWindows(staged)
-        // The zip has a Downstep folder, whatever name the user gave to theirs.
-        ZipArchive.extractFolder(zip, APP_NAME, staged)
-        checkApp(File(staged, "app"), version)
-        if (!File(staged, "$APP_NAME.exe").isFile) throw IOException("No $APP_NAME.exe in the update")
+        val base = stagedCopy(AppInstallation.WindowsFolder(folder), workDir)
+        val leftovers = clearEarlierCopies(base)
+        // A new folder each time, never the name an earlier attempt used. DOWNSTEP-J: a second Install,
+        // a minute after the first, deleted the first copy without an error, then got "access denied"
+        // writing in its place. Most likely another program (Explorer, the search indexer, an antivirus
+        // scanning the new exe and DLLs) still had the old folder open: Windows keeps such a folder
+        // "delete pending", and its name cannot be used again until that program lets go.
+        val staged = File(base.parentFile, base.name + "-" + nextStamp())
+        // Before the copy: once it is complete, nothing may fail and leave a runnable app behind.
         val script = script("replace-app.ps1")
+        try {
+            // The zip has a Downstep folder, whatever name the user gave to theirs.
+            ZipArchive.extractFolder(zip, APP_NAME, staged)
+            checkApp(File(staged, "app"), version)
+            if (!File(staged, "$APP_NAME.exe").isFile) throw IOException("No $APP_NAME.exe in the update")
+        } catch (e: Exception) {
+            // A half-written copy must not stay next to the user's app, with an exe someone could open.
+            val partial = removePartial(staged)
+            if (e is ZipEntryWriteException) {
+                // No path: which entry, how far it got, why, where the app lives, what was there before.
+                // Not "error": the logger already uses that key for the exception itself.
+                logger.w(
+                    "Cannot write the update",
+                    e,
+                    mapOf(
+                        "entry" to e.kind,
+                        "written" to writtenBucket(e.written),
+                        "reason" to reasonKind(e.cause),
+                        "folder" to folderKind(folder),
+                        "volume" to volumeKind(folder),
+                        "leftovers" to leftovers.value,
+                        "partial" to partial,
+                    ),
+                )
+            }
+            throw e
+        }
         pendingSwap = listOf(
             "powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass",
             "-File", script.path, "-ProcessId", processId.toString(), "-NewApp", staged.path, "-Target", folder.path,
@@ -75,17 +111,50 @@ class DesktopUpdateInstaller(
     }
 
     /**
-     * A copy left by an earlier attempt can hold something Windows will not delete now (a folder
-     * another program has open). It need not go now, only make room: it is set aside under the
-     * discarded name, which [discardAbandoned] deletes at a later start, and the update goes on.
+     * Copies left by earlier attempts go if they can. One that holds something Windows will not
+     * delete now (a file another program has open) is set aside under the discarded name, which
+     * [discardAbandoned] deletes at a later start; if even that fails, it stays for that cleanup. The
+     * new copy takes a name of its own, so none of this can stop the update.
+     * Returns how it went, for the log: the worst outcome over all the copies.
      */
-    private fun clearStagedWindows(staged: File) {
-        try {
+    private fun clearEarlierCopies(base: File): Leftovers {
+        val parent = base.parentFile ?: return Leftovers.NONE
+        val earlier = parent.listFiles { file -> isStagedCopy(base, file) }.orEmpty()
+        return earlier.map { copy ->
+            try {
+                copy.deleteTree()
+                Leftovers.DELETED
+            } catch (e: IOException) {
+                // Gone meanwhile: the discard-update thread of this start took it first.
+                if (!copy.exists()) return@map Leftovers.DELETED
+                if (copy.renameTo(File(parent, base.name + DISCARDED + nextStamp()))) {
+                    logger.w("Earlier update copy set aside, not deleted", e)
+                    Leftovers.SET_ASIDE
+                } else {
+                    logger.w("Earlier update copy kept, not deleted", e)
+                    Leftovers.KEPT
+                }
+            }
+        }.maxOrNull() ?: Leftovers.NONE
+    }
+
+    /** What became of the copies of earlier attempts, from best to worst: the order compares them. */
+    private enum class Leftovers(val value: String) {
+        NONE("none"),
+        DELETED("deleted"),
+        SET_ASIDE("setAside"),
+        KEPT("kept"),
+    }
+
+    /** Removes what a failed attempt wrote, if it can: deleted, kept, or none if nothing was written. */
+    private fun removePartial(staged: File): String {
+        if (!staged.exists()) return "none"
+        return try {
             staged.deleteTree()
-        } catch (e: IOException) {
-            val parent = staged.parentFile ?: throw e
-            if (!staged.renameTo(File(parent, staged.name + DISCARDED + System.currentTimeMillis()))) throw e
-            logger.w("Earlier update copy set aside, not deleted", e)
+            "deleted"
+        } catch (_: IOException) {
+            // Left for the next Install or for discardAbandoned, an hour later.
+            "kept"
         }
     }
 
@@ -166,7 +235,10 @@ class DesktopUpdateInstaller(
             else -> null
         }
 
-        /** Where [prepare] puts the new app. Next to the installed folder on Windows: on the same disk, the swap is two renames. */
+        /**
+         * Where [prepare] puts the new app. Next to the installed folder on Windows: on the same disk, the
+         * swap is two renames. There it is the base of the name: each attempt adds "-<time>" to it.
+         */
         internal fun stagedCopy(installation: AppInstallation, workDir: File): File = when (installation) {
             is AppInstallation.MacBundle -> File(workDir, installation.bundle.name)
             is AppInstallation.WindowsFolder -> File(installation.folder.parentFile, installation.folder.name + ".update")
@@ -180,15 +252,96 @@ class DesktopUpdateInstaller(
          */
         fun discardAbandoned(installation: AppInstallation?, workDir: File, nowMillis: Long = System.currentTimeMillis()) {
             if (installation !is AppInstallation.WindowsFolder) return
-            val staged = stagedCopy(installation, workDir)
-            val parent = staged.parentFile ?: return
-            if (staged.isDirectory && nowMillis - staged.lastModified() >= ABANDONED_AFTER_MS) {
-                // Renamed first, in one step: an Install started meanwhile prepares a fresh copy under the
-                // old name, and this never deletes a file of it.
-                staged.renameTo(File(parent, staged.name + DISCARDED + nowMillis))
-            }
-            parent.listFiles { file -> file.name.startsWith(staged.name + DISCARDED) }
+            val base = stagedCopy(installation, workDir)
+            val parent = base.parentFile ?: return
+            parent.listFiles { file -> isStagedCopy(base, file) }.orEmpty()
+                .filter { nowMillis - it.lastModified() >= ABANDONED_AFTER_MS }
+                .forEachIndexed { index, staged ->
+                    // Renamed first, in one step: this never deletes a file of a copy an Install is writing.
+                    staged.renameTo(File(parent, base.name + DISCARDED + nowMillis + "-" + index))
+                }
+            parent.listFiles { file -> file.name.startsWith(base.name + DISCARDED, ignoreCase = true) }
                 ?.forEach { runCatching { it.deleteTree() } }
+        }
+
+        /**
+         * A folder of an update attempt: "Downstep.update" (1.4.0 and earlier) or "Downstep.update-<time>".
+         * Never a discarded one, never a file, never anything else the user keeps next to the app. Windows
+         * names ignore case, and the app may have been started through a path cased differently.
+         */
+        private fun isStagedCopy(base: File, file: File): Boolean {
+            if (!file.isDirectory || !file.name.startsWith(base.name, ignoreCase = true)) return false
+            val rest = file.name.substring(base.name.length)
+            return rest.isEmpty() || STAMPED.matches(rest)
+        }
+
+        // The milliseconds of nextStamp(), 13 digits until the year 2286: a folder of the user's like
+        // "Downstep.update-2024" is never taken for a copy.
+        private val STAMPED = Regex("-\\d{13}")
+
+        // Unique within the process even for two attempts in the same millisecond.
+        private val lastStamp = AtomicLong()
+
+        private fun nextStamp(): Long = lastStamp.updateAndGet { maxOf(it + 1, System.currentTimeMillis()) }
+
+        private fun writtenBucket(count: Int): String = when {
+            count == 0 -> "0"
+            count <= 10 -> "1-10"
+            else -> "over10"
+        }
+
+        /** The Windows error, typed by NIO. A sharing violation has no type of its own: it is "other". */
+        private fun reasonKind(error: Throwable?): String = when (error) {
+            is AccessDeniedException -> "accessDenied"
+            is NoSuchFileException -> "notFound"
+            is FileAlreadyExistsException -> "exists"
+            else -> "other"
+        }
+
+        /**
+         * The file system the app folder is on, or "removable" for a USB stick or a card. A network
+         * drive reports the file system of the server, so it is not told apart.
+         */
+        private fun volumeKind(folder: File): String = try {
+            val store = Files.getFileStore(folder.toPath())
+            if (isRemovable(store)) return "removable"
+            when (store.type().lowercase()) {
+                "ntfs" -> "ntfs"
+                "refs" -> "refs"
+                "exfat" -> "exfat"
+                "fat", "fat32", "vfat", "msdos" -> "fat"
+                "apfs", "hfs" -> "apfs"
+                else -> "other"
+            }
+        } catch (_: IOException) {
+            "unknown"
+        }
+
+        // Windows only: other systems do not know the attribute.
+        private fun isRemovable(store: FileStore): Boolean = try {
+            store.getAttribute("volume:isRemovable") == true
+        } catch (_: UnsupportedOperationException) {
+            false
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+
+        /**
+         * Where the app folder lives, as a word: the user's own folders are where an antivirus or
+         * Controlled folder access may get in the way, OneDrive where files sync while they are written,
+         * Program Files where the user cannot write. The known folders keep English names on disk whatever
+         * the language of Windows; OneDrive's own folders may not, so OneDrive is told apart first.
+         */
+        internal fun folderKind(folder: File): String {
+            val parts = folder.path.split('\\', '/').map { it.lowercase() }
+            return when {
+                parts.any { it == "program files" || it == "program files (x86)" } -> "programFiles"
+                parts.any { it == "onedrive" || it.startsWith("onedrive - ") } -> "oneDrive"
+                "desktop" in parts -> "desktop"
+                "downloads" in parts -> "downloads"
+                "documents" in parts -> "documents"
+                else -> "other"
+            }
         }
 
         private const val DISCARDED = ".discarded-"
