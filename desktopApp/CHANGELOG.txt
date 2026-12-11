@@ -5,9 +5,16 @@ and the app shows it before and after an update: keep it short, plain English, n
 
 ## 1.5.0
 
-- Separate instruments (beta): split a song into vocals, drums, bass, guitar, piano and the rest, then choose what to hear, set the volume of each one, mute it or play it solo. Speed, pitch and loop work as usual. It runs on your computer: the first time, Downstep downloads a 74 MB model.
-- On Intel Macs, separating instruments is deprecated and may be slow or fail.
+**The Stem Update**
+
+- Separate instruments (beta): split a song into vocals, drums, bass, guitar, piano and the rest, then choose what to hear, set the volume of each one, mute it or play it solo. Speed, pitch and loop work as usual. It runs on your computer: the first time, Downstep downloads a 74 MB model. On Intel Macs it is deprecated and may be slow or fail.
 - Once this version has opened your library, older versions of Downstep can no longer open it. To go back, install this version or a newer one.
+- Export only the A-B loop, or turn it into a new track in your library.
+- With the loop on, going past B now plays on from there instead of jumping back into the loop.
+- While Downstep opens, a window shows it is on its way, and clicking it again no longer opens a second copy.
+- YouTube: a link to a search, a channel or a playlist now asks for the link of a single video, and a download that YouTube refuses is tried again by itself.
+- On Windows, pressing Install again no longer breaks an update, quitting no longer hangs, and a start blocked by Windows says what to try.
+- Bug fixes and small improvements.
 
 ## 1.4.0
 
