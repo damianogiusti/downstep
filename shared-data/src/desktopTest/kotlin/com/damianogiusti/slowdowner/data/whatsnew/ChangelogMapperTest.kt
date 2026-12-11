@@ -79,6 +79,18 @@ class ChangelogMapperTest {
     }
 
     @Test
+    fun `every change of the real changelog fits in a line of the update dialog`() {
+        // The update dialog of installed versions cuts a longer line: it cannot be fixed after release.
+        // Gradle runs the tests in the module folder.
+        val tooLong = File("../desktopApp/CHANGELOG.txt").readText().lines().map { it.trim() }
+            .filter { it.startsWith("- ") }
+            .map { it.removePrefix("- ") }
+            .filter { it.length > com.damianogiusti.slowdowner.data.update.ReleaseNotes.MAX_LINE_LENGTH }
+
+        assertEquals(emptyList<String>(), tooLong)
+    }
+
+    @Test
     fun `an empty text has no sections`() {
         assertTrue(ChangelogMapper.toSections("").isEmpty())
     }

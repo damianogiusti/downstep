@@ -9,7 +9,8 @@ internal object ReleaseNotes {
     private const val SEPARATOR = "---"
     // A dialog, not a page: a long list would push the buttons away.
     private const val MAX_LINES = 8
-    private const val MAX_LINE_LENGTH = 200
+    // Also checked against the changelog by ChangelogMapperTest: a longer line would be cut.
+    internal const val MAX_LINE_LENGTH = 200
 
     internal val BULLET = Regex("""^[-*]\s+""")
     private val LINK = Regex("""\[([^\]]*)]\([^)]*\)""")
