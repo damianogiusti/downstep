@@ -53,6 +53,9 @@ import com.damianogiusti.slowdowner.ui.stems.InstrumentsCard
 import com.damianogiusti.slowdowner.ui.stems.InstrumentsUiState
 import com.damianogiusti.slowdowner.ui.stems.InstrumentsViewModel
 import com.damianogiusti.slowdowner.ui.player.components.ExportBanner
+import com.damianogiusti.slowdowner.ui.player.components.ExportButton
+import com.damianogiusti.slowdowner.ui.player.components.ExportButtonState
+import com.damianogiusti.slowdowner.ui.player.components.ExportMenuActions
 import com.damianogiusti.slowdowner.ui.player.components.LoopActions
 import com.damianogiusti.slowdowner.ui.player.components.LoopCardState
 import com.damianogiusti.slowdowner.ui.player.components.LoopCard
@@ -125,7 +128,11 @@ fun PlayerScreen(
             onCollapse = navigation.onCollapse,
             onShowEffects = { showEffects = true },
             instruments = instruments?.let { InstrumentsActions(it::onModeSelected, it::onGainChanged, it::onMuteToggled, it::onSoloToggled) },
-            onExport = viewModel::onExportClicked,
+            export = ExportMenuActions(
+                onExportWholeTrack = viewModel::onExportClicked,
+                onExportLoop = viewModel::onExportLoopClicked,
+                onNewTrackFromLoop = viewModel::onNewTrackFromLoopClicked,
+            ),
             onCancelExport = viewModel::onExportCancelClicked,
             onAddToPlaylist = navigation.onAddToPlaylist,
         ),
@@ -148,6 +155,19 @@ fun PlayerScreen(
                 showSavePreset = false
             },
             onDismiss = { showSavePreset = false },
+        )
+    }
+    (state.export as? ExportUiState.NamingLoopTrack)?.let { naming ->
+        TextInputDialog(
+            texts = TextInputDialogTexts(
+                title = stringResource(Res.string.loop_track_new),
+                label = stringResource(Res.string.name),
+                confirm = stringResource(Res.string.loop_track_create),
+                message = stringResource(Res.string.loop_track_text),
+            ),
+            initialText = naming.suggestedTitle,
+            onConfirm = viewModel::onLoopTrackTitleConfirmed,
+            onDismiss = viewModel::onLoopTrackNamingDismissed,
         )
     }
     presetToDelete?.let { preset ->
@@ -180,7 +200,7 @@ class PlayerContentActions(
     val onShowEffects: () -> Unit,
     /** Null hides the Instruments card with the platform that has no stems; see [PlayerContent]. */
     val instruments: InstrumentsActions? = null,
-    val onExport: () -> Unit,
+    val export: ExportMenuActions,
     val onCancelExport: () -> Unit,
     val onAddToPlaylist: (LibraryTrack) -> Unit,
 )
@@ -215,9 +235,7 @@ fun PlayerContent(state: PlayerUiState, actions: PlayerContentActions, instrumen
                     IconButton(onClick = actions.onShowEffects, enabled = !state.isExporting && !state.isSwitchingMode) {
                         Icon(painterResource(Res.drawable.ic_tune), stringResource(Res.string.effects))
                     }
-                    IconButton(onClick = actions.onExport, enabled = state.canExport) {
-                        Icon(painterResource(Res.drawable.ic_share), stringResource(Res.string.export))
-                    }
+                    ExportButton(ExportButtonState(state.canExport, state.canExportLoop), actions.export)
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -274,7 +292,7 @@ fun PlayerContent(state: PlayerUiState, actions: PlayerContentActions, instrumen
                 }
             }
             (state.export as? ExportUiState.Running)?.let {
-                ExportBanner(it.fraction, actions.onCancelExport, Modifier.padding(horizontal = 16.dp))
+                ExportBanner(it.fraction, it.target, actions.onCancelExport, Modifier.padding(horizontal = 16.dp))
             }
             LoopTimeline(
                 state = LoopTimelineState(controls, state.waveform, isEnabled = enabled),
@@ -349,7 +367,7 @@ private fun PlayerContentPreview() {
                 timeline = TimelineActions({}, { _, _ -> }),
                 onCollapse = {},
                 onShowEffects = {},
-                onExport = {},
+                export = ExportMenuActions({}, {}, {}),
                 onCancelExport = {},
                 onAddToPlaylist = {},
             ),

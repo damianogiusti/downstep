@@ -68,6 +68,17 @@
     <string name="error_export_save">Impossibile salvare "%1$s".</string>
     <string name="error_export_nothing_open">Apri un brano della libreria per esportarlo.</string>
     <string name="error_export">Export fallito: %1$s</string>
+    <string name="export_whole_track">Esporta il brano intero</string>
+    <string name="export_loop">Esporta solo il loop</string>
+    <string name="loop_track_new">Nuovo brano dal loop</string>
+    <string name="loop_track_text">Il loop diventa un nuovo brano della libreria, con il suono originale. Parte con la velocità e il pitch attuali.</string>
+    <string name="loop_track_create">Crea</string>
+    <string name="loop_track_running">Creo il brano… %1$d%</string>
+    <string name="loop_track_running_hint">Ritaglio il loop dall'audio originale</string>
+    <string name="loop_track_created">"%1$s" è nella libreria.</string>
+    <string name="loop_track_open">Apri</string>
+    <string name="error_export_no_loop">Attiva il loop per usare solo quella parte.</string>
+    <string name="error_loop_track">Impossibile creare il brano: %1$s</string>
 
     <string name="notification_channel_playback">Riproduzione</string>
 
@@ -320,4 +331,15 @@
     <string name="stem_guitar">Chitarra</string>
     <string name="stem_piano">Piano</string>
     <string name="stem_other">Altro</string>
+    <!-- Splash desktop, una alla volta mentre l'app parte: finiscono tutte con … per dire che sta caricando -->
+    <string name="splash_line_1">Anche gli assoli partono piano…</string>
+    <string name="splash_line_2">Cerco il plettro sotto il divano…</string>
+    <string name="splash_line_3">Scaldo le valvole dell'ampli…</string>
+    <string name="splash_line_4">Accordo la chitarra, poi la riaccordo…</string>
+    <string name="splash_line_5">Convinco il batterista a rallentare…</string>
+    <string name="splash_line_6">I vicini ormai lo sanno a memoria…</string>
+    <string name="splash_line_7">Domani lo suono a tempo, giuro…</string>
+    <string name="splash_line_8">Studio piano, come diceva il maestro…</string>
+    <string name="splash_line_9">Faccio prendere fiato al cantante…</string>
+    <string name="splash_line_10">Accordo anche il plettro…</string>
 </resources>

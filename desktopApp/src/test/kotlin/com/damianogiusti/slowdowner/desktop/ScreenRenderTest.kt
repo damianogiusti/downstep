@@ -27,6 +27,7 @@ import com.damianogiusti.slowdowner.data.stems.TrackStemsDto
 import com.damianogiusti.slowdowner.domain.library.LibraryTrack
 import com.damianogiusti.slowdowner.domain.stems.StemKind
 import com.damianogiusti.slowdowner.domain.stems.TrackMode
+import com.damianogiusti.slowdowner.ui.player.components.ExportMenuActions
 import com.damianogiusti.slowdowner.ui.player.components.LoopActions
 import com.damianogiusti.slowdowner.ui.player.PlayerContent
 import com.damianogiusti.slowdowner.ui.player.PlayerContentActions
@@ -393,7 +394,7 @@ class ScreenRenderTest {
         onCollapse = {},
         onShowEffects = {},
         instruments = InstrumentsActions({}, { _, _ -> }, {}, {}),
-        onExport = {},
+        export = ExportMenuActions({}, {}, {}),
         onCancelExport = {},
         onAddToPlaylist = {},
     )
