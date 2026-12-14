@@ -42,6 +42,7 @@
 - [How to slow down a song without changing the pitch](https://downstep.app/guides/slow-down-a-song-without-changing-pitch/)
 - [How to change the key of a song](https://downstep.app/guides/change-the-key-of-a-song/)
 - [How to learn a song by ear with an A-B loop](https://downstep.app/guides/learn-a-song-by-ear-with-a-loop/)
+- [How to separate the instruments of a song](https://downstep.app/guides/separate-the-instruments-of-a-song/)
 
 ## Italian
 

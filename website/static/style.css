@@ -191,6 +191,10 @@ section.block { padding: 88px 0 8px; }
   .feature.flip .crop { order: 2; }
 }
 
+/* A screenshot inside a guide. */
+.shot-inline { margin: 24px 0; }
+.shot-inline img { width: 100%; height: auto; border-radius: 18px; }
+
 /* Screens */
 .shots { display: grid; grid-auto-flow: column; grid-auto-columns: min(86%, 900px); gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 24px 24px; margin: 0 -24px; scrollbar-width: thin; }
 .shot { scroll-snap-align: center; margin: 0; }
