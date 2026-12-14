@@ -190,7 +190,7 @@ faq = '''
       <details><summary>C'è una versione per iPhone o Android?{{ @icon:expand_more }}</summary>
         <p>Per ora no. Mi piacerebbe fare una versione per iPhone, ma non c'è ancora una data.</p></details>
       <details><summary>Quanto ci mette a separare gli strumenti?{{ @icon:expand_more }}</summary>
-        <p>Dipende dal computer e dalla durata del brano. Un brano di 4 minuti richiede un minuto o due su un computer recente, e 3 o 4 minuti su uno di qualche anno fa; su un computer lento può volerci di più. Lo fai una volta per brano: gli strumenti restano salvati, circa 30 MB per un brano di 4 minuti. Sui Mac con processore Intel la separazione è deprecata: può essere molto lenta o fallire. <a href="{{ @url:stems }}">Come funziona, passo per passo</a>.</p></details>
+        <p>Dipende dal computer e dalla durata del brano. Un brano di 4 minuti richiede un minuto o due su un computer recente, e 3 o 4 minuti su uno di qualche anno fa; su un computer lento, o con poca memoria, può volerci anche più di 10 minuti. Lo fai una volta per brano: gli strumenti restano salvati, circa 30 MB per un brano di 4 minuti. Sui Mac con processore Intel la separazione è deprecata: può essere molto lenta o fallire. <a href="{{ @url:stems }}">Come funziona, passo per passo</a>.</p></details>
       <details><summary>Posso importare da YouTube?{{ @icon:expand_more }}</summary>
         <p>Sì, incolli un link e l'app salva solo l'audio. Scaricare da YouTube può andare contro i suoi termini di servizio, quindi usalo solo per contenuti di cui hai i diritti.</p></details>
       <details><summary>Ho trovato un bug, o ho un'idea{{ @icon:expand_more }}</summary>
@@ -454,7 +454,7 @@ body = '''
     <li class="row"><span class="tile">1</span><div><b>Scarica e apri Downstep</b><p>È gratis, per <a href="{{ @url:mac }}">Mac</a> e <a href="{{ @url:windows }}">Windows</a>.</p></div></li>
     <li class="row"><span class="tile">2</span><div><b>Importa il brano</b><p>Un file MP3, M4A, WAV o FLAC, oppure un link YouTube (solo per contenuti di cui hai i diritti).</p></div></li>
     <li class="row"><span class="tile">3</span><div><b>Scegli Separa strumenti</b><p>È nel menu del brano, i tre puntini nella libreria. La prima volta Downstep ti chiede di scaricare il modello: 74 MB, una volta sola, da Hugging Face, dove lo pubblica Intel.</p></div></li>
-    <li class="row"><span class="tile">4</span><div><b>Aspetta un minuto o due</b><p>Una barra mostra a che punto è, e puoi fermarla. Un brano di 4 minuti richiede un minuto o due su un computer recente, e 3 o 4 minuti su uno di qualche anno fa.</p></div></li>
+    <li class="row"><span class="tile">4</span><div><b>Aspetta un minuto o due</b><p>Una barra mostra a che punto è, e puoi fermarla. Un brano di 4 minuti richiede un minuto o due su un computer recente, e 3 o 4 minuti su uno di qualche anno fa. Su un computer lento, o con poca memoria, può volerci anche più di 10 minuti.</p></div></li>
     <li class="row"><span class="tile">5</span><div><b>Passa a Strumenti</b><p>Nel player, la card Strumenti ha una riga per ogni stem: Muto, Solo e uno slider del volume. Brano intero torna al brano originale quando vuoi.</p></div></li>
   </ol></div>
   <figure class="shot-inline">

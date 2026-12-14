@@ -190,7 +190,7 @@ faq = '''
       <details><summary>Is there an iPhone or Android version?{{ @icon:expand_more }}</summary>
         <p>Not for now. I'd like to make an iPhone version, but there is no date yet.</p></details>
       <details><summary>How long does separating the instruments take?{{ @icon:expand_more }}</summary>
-        <p>It depends on the computer and on the length of the song. A 4-minute song takes a minute or two on a recent computer, and 3 or 4 minutes on one that is a few years old; on a slow computer it can take longer. You do it once per song: the instruments stay saved, about 30 MB for a 4-minute song. On a Mac with Intel the separation is deprecated: it can be very slow or fail. <a href="{{ @url:stems }}">How it works, step by step</a>.</p></details>
+        <p>It depends on the computer and on the length of the song. A 4-minute song takes a minute or two on a recent computer, and 3 or 4 minutes on one that is a few years old; on a slow computer, or one with little memory, it can take 10 minutes or more. You do it once per song: the instruments stay saved, about 30 MB for a 4-minute song. On a Mac with Intel the separation is deprecated: it can be very slow or fail. <a href="{{ @url:stems }}">How it works, step by step</a>.</p></details>
       <details><summary>Can I import from YouTube?{{ @icon:expand_more }}</summary>
         <p>Yes, paste a link and the app saves only the audio. Downloading from YouTube can be against its terms of service, so use it only for content you have the rights to.</p></details>
       <details><summary>I found a bug, or I have an idea{{ @icon:expand_more }}</summary>
@@ -454,7 +454,7 @@ body = '''
     <li class="row"><span class="tile">1</span><div><b>Download and open Downstep</b><p>It's free, for <a href="{{ @url:mac }}">Mac</a> and <a href="{{ @url:windows }}">Windows</a>.</p></div></li>
     <li class="row"><span class="tile">2</span><div><b>Import the song</b><p>An MP3, M4A, WAV or FLAC file, or a YouTube link (only for content you have the rights to).</p></div></li>
     <li class="row"><span class="tile">3</span><div><b>Choose Separate instruments</b><p>It's in the menu of the song, the three dots in the library. The first time, Downstep asks to download the model: 74 MB, once, from Hugging Face, where Intel publishes it.</p></div></li>
-    <li class="row"><span class="tile">4</span><div><b>Wait a minute or two</b><p>A bar shows how far it is, and you can stop it. A 4-minute song takes a minute or two on a recent computer, and 3 or 4 minutes on one that is a few years old.</p></div></li>
+    <li class="row"><span class="tile">4</span><div><b>Wait a minute or two</b><p>A bar shows how far it is, and you can stop it. A 4-minute song takes a minute or two on a recent computer, and 3 or 4 minutes on one that is a few years old. On a slow computer, or one with little memory, it can take 10 minutes or more.</p></div></li>
     <li class="row"><span class="tile">5</span><div><b>Switch to Instruments</b><p>In the player, the Instruments card has a row for each stem: Mute, Solo and a volume slider. Full track goes back to the original song at any time.</p></div></li>
   </ol></div>
   <figure class="shot-inline">
