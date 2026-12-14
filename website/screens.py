@@ -33,7 +33,7 @@ CROPS = {
 
 def save(image: Image.Image, name: str) -> None:
     path = OUT / f"{name}.webp"
-    image.convert("RGB").save(path, "WEBP", quality=88, method=6)
+    image.convert("RGB").save(path, "WEBP", quality=86, method=6)
     print(f"{path.relative_to(ROOT)}: {image.width}x{image.height}")
 
 
