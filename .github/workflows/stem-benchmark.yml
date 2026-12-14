@@ -1,0 +1,151 @@
+# How long the stem separation takes on the machines GitHub has: Windows x64 (4 cores), the same
+# Windows limited to 2 cores (a stand-in for an older or cheaper PC), a Mac with Intel (4 cores)
+# and a Mac with Apple silicon (M1, 3 cores). It runs DemucsPipelinePerformanceTest twice on a
+# 4-minute track made by scripts/stem-benchmark-track.py and writes the PERF lines in the summary.
+# Started by hand, or by a pull request that changes the separation or the OpenVINO pin: it
+# downloads the model (74 MB) and takes a while, so it is not part of the usual checks.
+name: Stem benchmark
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/stem-benchmark.yml
+      - engine-desktop/openvino-runtime.gradle.kts
+      - engine-desktop/src/main/kotlin/com/damianogiusti/slowdowner/data/stems/**
+      - shared-data/src/commonMain/kotlin/com/damianogiusti/slowdowner/data/stems/demucs/**
+      - shared-data/src/commonMain/kotlin/com/damianogiusti/slowdowner/data/stems/dsp/**
+
+concurrency:
+  group: stem-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows x64, runner: windows-latest, affinity: '' }
+          # Mask 0x3: the first two logical processors. Every process Gradle starts inherits it.
+          - { name: Windows x64 on 2 cores, runner: windows-latest, affinity: '3' }
+          - { name: Mac Intel, runner: macos-15-intel, affinity: '' }
+          - { name: Mac Apple silicon, runner: macos-15, affinity: '' }
+    env:
+      MODEL_URL: https://huggingface.co/Intel/demucs-openvino/resolve/efb3d2bc54f93899b13b72b12c57001e19f09ae2/htdemucs_v4_6s/htdemucs_fwd.bin
+      MODEL_SHA256: 5d66281099b5fdaba8844e306f3d6710b3e0b005fa9aad4514ce7604e24fbec9
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '23'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: android-actions/setup-android@v3
+        if: runner.os == 'macOS'
+        with:
+          packages: platform-tools
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      - name: Restore the OpenVINO wheel
+        uses: actions/cache/restore@v4
+        with:
+          path: .openvino-cache
+          key: openvino-wheel-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('engine-desktop/openvino-runtime.gradle.kts') }}
+
+      - name: Restore the engine's dependencies
+        id: native-deps
+        uses: actions/cache/restore@v4
+        with:
+          path: .native-deps
+          key: native-deps-${{ runner.os }}-${{ hashFiles('engine/CMakeLists.txt') }}
+
+      - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows'
+        id: msys2
+        with:
+          msystem: UCRT64
+          update: false
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+
+      - name: Put MinGW first in PATH
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Add-Content -Path $env:GITHUB_PATH -Value "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin"
+          # Bungee builds for Windows with MinGW-w64, not MSVC: the engine uses MSYS2's GCC.
+          Add-Content -Path $env:GITHUB_ENV -Value "CMAKE_GENERATOR=Ninja`nCC=gcc`nCXX=g++"
+
+      - name: Use the cached dependencies
+        if: steps.native-deps.outputs.cache-hit == 'true'
+        shell: bash
+        run: |
+          deps="$(pwd -W 2>/dev/null || pwd)/.native-deps"
+          cmake -S engine -B engine-desktop/build/native -DCMAKE_BUILD_TYPE=Release \
+            "-DFETCHCONTENT_SOURCE_DIR_BUNGEE=$deps/bungee-src" \
+            "-DFETCHCONTENT_SOURCE_DIR_MINIAUDIO=$deps/miniaudio-src" \
+            "-DFETCHCONTENT_SOURCE_DIR_LAME=$deps/lame-src"
+
+      - name: Download the model and make the track
+        shell: bash
+        run: |
+          mkdir -p bench
+          curl -fsSL --retry 3 -o bench/htdemucs_fwd.bin "$MODEL_URL"
+          echo "$MODEL_SHA256  bench/htdemucs_fwd.bin" | sha256sum -c - 2>/dev/null || echo "$MODEL_SHA256  bench/htdemucs_fwd.bin" | shasum -a 256 -c -
+          python scripts/stem-benchmark-track.py bench/track.wav
+
+      - name: Processor
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Windows) powershell -NoProfile -Command "(Get-CimInstance Win32_Processor | Select-Object -First 1).Name; 'Logical processors: ' + (Get-CimInstance Win32_ComputerSystem).NumberOfLogicalProcessors; 'Memory GB: ' + [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)" ;;
+            macOS) sysctl -n machdep.cpu.brand_string; echo "Logical processors: $(sysctl -n hw.ncpu)"; echo "Memory GB: $(( $(sysctl -n hw.memsize) / 1073741824 ))" ;;
+          esac | tee bench/processor.txt
+
+      - name: Separate
+        shell: pwsh
+        run: |
+          $bench = (Resolve-Path bench).Path
+          $arguments = @(':engine-desktop:test', '--tests', '*DemucsPipelinePerformanceTest*', '--no-daemon', '--stacktrace',
+            "-Dslowdowner.stemModelBin=$bench/htdemucs_fwd.bin", "-Dslowdowner.stemFullTrack=$bench/track.wav")
+          if ('${{ runner.os }}' -eq 'Windows') {
+            # The engine and its tests are built first with all cores, so the limited run times the separation only.
+            ./gradlew.bat :engine-desktop:testClasses :engine-desktop:buildNativeEngine :engine-desktop:fetchOpenVinoRuntime --no-daemon
+            if ('${{ matrix.affinity }}' -ne '') {
+              # cmd's start sets the affinity before the process starts; Start-Process cannot.
+              $quoted = ($arguments | ForEach-Object { '"' + $_ + '"' }) -join ' '
+              Set-Content bench/run.cmd "@start `"`" /b /wait /affinity ${{ matrix.affinity }} cmd /c gradlew.bat $quoted"
+              cmd.exe /c bench\run.cmd
+            } else {
+              ./gradlew.bat @arguments
+            }
+          } else {
+            ./gradlew @arguments
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### ${{ matrix.name }}"
+            echo '```'
+            cat bench/processor.txt 2>/dev/null
+            cat engine-desktop/build/test-results/test/*Performance*.xml 2>/dev/null | grep -o 'PERF[^<&]*' || echo "No PERF lines: see the test step."
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
