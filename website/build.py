@@ -43,8 +43,9 @@ PAGES = {
     "slow": {"en": "guides/slow-down-a-song-without-changing-pitch/", "it": "it/guide/rallentare-un-brano-senza-cambiare-tonalita/", "template": "guide"},
     "key": {"en": "guides/change-the-key-of-a-song/", "it": "it/guide/cambiare-tonalita-a-una-canzone/", "template": "guide"},
     "loop": {"en": "guides/learn-a-song-by-ear-with-a-loop/", "it": "it/guide/imparare-un-brano-a-orecchio-con-il-loop/", "template": "guide"},
+    "stems": {"en": "guides/separate-the-instruments-of-a-song/", "it": "it/guide/separare-gli-strumenti-di-un-brano/", "template": "guide"},
 }
-GUIDES = ["slow", "key", "loop"]
+GUIDES = ["slow", "key", "loop", "stems"]
 
 RELEASES = "https://github.com/damianogiusti/downstep/releases/latest/download/"
 FILES = {

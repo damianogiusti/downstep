@@ -24,7 +24,7 @@ footer_guides = 'Guides'
 
 [home]
 title = 'Downstep: slow down music without changing the pitch. Free for Mac and Windows'
-description = 'Free app for Mac and Windows to learn songs by ear. Slow down music without changing the pitch, change the key, and loop the hard part. Open source, works offline.'
+description = 'Free app for Mac and Windows to learn songs by ear. Slow down music without changing the pitch, change the key, loop the hard part, and separate the instruments. Open source, works offline.'
 nav = '''
 <nav class="index" aria-label="Sections">
       <a href="#what">What it does</a>
@@ -67,9 +67,13 @@ f4_chips = '<span class="chip">Solo 70%</span><span class="chip">Whole song −2
 f5_tag = 'Effects'
 f5_title = 'Equalizer and balance'
 f5_text = 'A 7-band equalizer and a left and right balance, useful when you want to hear one instrument better.'
+f7_tag = 'Instruments · beta'
+f7_title = 'Separate the instruments'
+f7_text = "Split a song into vocals, drums, bass, guitar, piano and the rest. Then mute your part and play it yourself, listen to one instrument alone, or turn the others down. Speed, pitch and loop work as usual. It all happens on your computer: the first time, Downstep downloads a 74 MB model."
+f7_alt = 'The Instruments card: vocals, drums, bass, guitar, piano and other, each with mute, solo and volume; the guitar is muted'
 f6_tag = 'Export'
 f6_title = 'Export and backup'
-f6_text = 'You can export a song to MP3 with your changes applied. The backup holds the whole library, and you can restore it on another Mac or on Windows.'
+f6_text = 'You can export a song, or only its A-B loop, to MP3 with your changes applied, or turn the loop into a new song in the library. The backup holds the whole library, and you can restore it on another Mac or on Windows.'
 
 uses_title = 'Use cases'
 u1_tag = 'Voice'
@@ -91,7 +95,7 @@ u4_chips = '<span class="chip">+2 st</span>'
 
 screens_title = 'Screens'
 shot1 = 'Library and practice'
-shot1_alt = 'Downstep on Mac: the library on the left, the player on the right with speed at 75%, pitch at minus 2 and the A-B loop on'
+shot1_alt = 'Downstep on Mac: the library on the left, the player on the right with the separated instruments, speed at 75%, pitch at minus 2 and the A-B loop on'
 shot2 = 'Playlists'
 shot2_alt = 'The playlists tab'
 shot3 = 'Effects'
@@ -148,10 +152,19 @@ catalog = '''
       <section class="surface">
         <div class="label">Export and backup</div>
         <ul class="rows">
-          <li class="row">{{ @icon:check }}<div><b>MP3 export</b><span>with your changes</span></div></li>
+          <li class="row">{{ @icon:check }}<div><b>MP3 export</b><span>with your changes, of the song or of the loop</span></div></li>
           <li class="row">{{ @icon:check }}<div><b>Backup</b><span>songs, presets and playlists</span></div></li>
           <li class="row">{{ @icon:check }}<div><b>Restore</b><span>without losing what you have</span></div></li>
           <li class="row">{{ @icon:check }}<div><b>Same format</b><span>on Mac and Windows</span></div></li>
+        </ul>
+      </section>
+      <section class="surface span">
+        <div class="label">Instruments (beta)</div>
+        <ul class="rows">
+          <li class="row">{{ @icon:check }}<div><b>6 parts</b><span>vocals, drums, bass, guitar, piano, the rest</span></div></li>
+          <li class="row">{{ @icon:check }}<div><b>Mute and solo</b><span>for each part</span></div></li>
+          <li class="row">{{ @icon:check }}<div><b>Volume</b><span>for each part</span></div></li>
+          <li class="row">{{ @icon:check }}<div><b>On your computer</b><span>your music is not uploaded anywhere</span></div></li>
         </ul>
       </section>'''
 
@@ -176,6 +189,8 @@ faq = '''
         <p>Yes. The <a href="{{ @url:mac }}">download page</a> has a separate file for Macs with Intel. You need macOS 11 or later.</p></details>
       <details><summary>Is there an iPhone or Android version?{{ @icon:expand_more }}</summary>
         <p>Not for now. I'd like to make an iPhone version, but there is no date yet.</p></details>
+      <details><summary>How long does separating the instruments take?{{ @icon:expand_more }}</summary>
+        <p>It depends on the computer and on the length of the song. A 4-minute song takes a minute or two on a recent computer, and 3 or 4 minutes on one that is a few years old; on a slow computer, or one with little memory, it can take 10 minutes or more. You do it once per song: the instruments stay saved, about 30 MB for a 4-minute song. On a Mac with Intel the separation is deprecated: it can be very slow or fail. <a href="{{ @url:stems }}">How it works, step by step</a>.</p></details>
       <details><summary>Can I import from YouTube?{{ @icon:expand_more }}</summary>
         <p>Yes, paste a link and the app saves only the audio. Downloading from YouTube can be against its terms of service, so use it only for content you have the rights to.</p></details>
       <details><summary>I found a bug, or I have an idea{{ @icon:expand_more }}</summary>
@@ -309,6 +324,7 @@ features = [
   'Speed from 25% to 200% without changing the pitch',
   'Pitch shift up to 12 semitones up or down without changing the speed',
   'A-B loop with keyboard shortcuts',
+  'Separate a song into vocals, drums, bass, guitar, piano and the rest, on the computer (beta)',
   'Import MP3, M4A, WAV and FLAC files, or YouTube links',
   'Offline library with playlists',
   'Speed, pitch and loop saved for each song, and named presets',
@@ -324,11 +340,13 @@ more_title = 'Guides'
 list = '''
 <li><span><a href="{{ @url:slow }}"><b>How to slow down a song without changing the pitch</b></a><br>Time-stretching explained, and how slow to go.</span></li>
       <li><span><a href="{{ @url:key }}"><b>How to change the key of a song</b></a><br>To sing in your range, or to play along in standard tuning.</span></li>
-      <li><span><a href="{{ @url:loop }}"><b>How to learn a song by ear with an A-B loop</b></a><br>Repeat the hard part, slow it down, then speed it up.</span></li>'''
+      <li><span><a href="{{ @url:loop }}"><b>How to learn a song by ear with an A-B loop</b></a><br>Repeat the hard part, slow it down, then speed it up.</span></li>
+      <li><span><a href="{{ @url:stems }}"><b>How to separate the instruments of a song</b></a><br>Mute your part and play along, or hear one instrument alone.</span></li>'''
 footer = '''
 <li><a href="{{ @url:slow }}">Slow down a song</a></li>
             <li><a href="{{ @url:key }}">Change the key</a></li>
-            <li><a href="{{ @url:loop }}">Learn with a loop</a></li>'''
+            <li><a href="{{ @url:loop }}">Learn with a loop</a></li>
+            <li><a href="{{ @url:stems }}">Separate the instruments</a></li>'''
 
 [slow]
 title = 'How to slow down a song without changing the pitch | Downstep'
@@ -418,3 +436,41 @@ body = '''
     <li><span><b>Find it as you left it.</b> Each song keeps its own speed, pitch and loop.</span></li>
   </ul></div>
   <p>More on the two settings: <a href="{{ @url:slow }}">slowing down without changing the pitch</a> and <a href="{{ @url:key }}">changing the key</a>.</p>'''
+
+[stems]
+title = 'How to separate the instruments of a song | Downstep'
+description = 'Split a song into vocals, drums, bass, guitar, piano and the rest, then mute your part and play along, or listen to one instrument alone. Step by step with Downstep, free for Mac and Windows.'
+nav = ''
+cta = '<a class="btn btn-primary btn-small head-cta" href="{{ @url:home }}#download">Download</a>'
+h1 = 'How to separate the instruments of a song'
+answer = "You need an app that does <b>stem separation</b>: it splits a mixed song into its parts. With Downstep you import the song, choose Separate instruments from its menu, and after a minute or two you have vocals, drums, bass, guitar, piano and the rest, each with its own mute, solo and volume. It runs on your computer, and it's free, for Mac and Windows."
+body = '''
+<h2>What separating the instruments means</h2>
+  <p>A finished song is one mix: all the instruments are summed into two channels, left and right. The original tracks of the studio are not in the file. Stem separation tries to take them apart again: a neural network, trained on thousands of songs, listens to the mix and guesses which part of the sound belongs to which instrument. Each part is called a stem.</p>
+  <p>Downstep uses <a href="https://github.com/adefossez/demucs">Demucs</a>, a model made by Meta and published as open source, in the version that splits a song into six stems: vocals, drums, bass, guitar, piano and the rest. Intel converted it to <a href="https://github.com/openvinotoolkit/openvino">OpenVINO</a>, which runs it on the processor of your computer.</p>
+
+  <h2>Step by step with Downstep</h2>
+  <div class="panel surface"><ol class="rows">
+    <li class="row"><span class="tile">1</span><div><b>Download and open Downstep</b><p>It's free, for <a href="{{ @url:mac }}">Mac</a> and <a href="{{ @url:windows }}">Windows</a>.</p></div></li>
+    <li class="row"><span class="tile">2</span><div><b>Import the song</b><p>An MP3, M4A, WAV or FLAC file, or a YouTube link (only for content you have the rights to).</p></div></li>
+    <li class="row"><span class="tile">3</span><div><b>Choose Separate instruments</b><p>It's in the menu of the song, the three dots in the library. The first time, Downstep asks to download the model: 74 MB, once, from Hugging Face, where Intel publishes it.</p></div></li>
+    <li class="row"><span class="tile">4</span><div><b>Wait a minute or two</b><p>A bar shows how far it is, and you can stop it. A 4-minute song takes a minute or two on a recent computer, and 3 or 4 minutes on one that is a few years old. On a slow computer, or one with little memory, it can take 10 minutes or more.</p></div></li>
+    <li class="row"><span class="tile">5</span><div><b>Switch to Instruments</b><p>In the player, the Instruments card has a row for each stem: Mute, Solo and a volume slider. Full track goes back to the original song at any time.</p></div></li>
+  </ol></div>
+  <figure class="shot-inline">
+    <img class="only-dark" src="{{ @root }}assets/screens/crop-stems-dark.webp" width="1030" height="600" loading="lazy" alt="The Instruments card: vocals, drums, bass, guitar, piano and other, each with mute, solo and volume; the guitar is muted">
+    <img class="only-light" src="{{ @root }}assets/screens/crop-stems-light.webp" width="1030" height="600" loading="lazy" alt="The Instruments card: vocals, drums, bass, guitar, piano and other, each with mute, solo and volume; the guitar is muted">
+  </figure>
+  <p>You separate a song only once: the stems stay saved with it, about 30 MB for a 4-minute song. A song with stems has a small layers icon in the library.</p>
+
+  <h2>Ways to practice with it</h2>
+  <ul class="list">
+    <li><span><b>Play your part over the band.</b> Mute your instrument and play it yourself, as if the band were in the room. Keep it at a low volume instead, if you still want a guide.</span></li>
+    <li><span><b>Hear the line you're learning.</b> Solo the bass, or the guitar, and the notes come out of the mix. With the speed at 70% and an <a href="{{ @url:loop }}">A-B loop</a> around the passage, even a fast line becomes clear.</span></li>
+    <li><span><b>Sing without the singer.</b> Mute the vocals and you have a backing track. If the key is too high or too low, <a href="{{ @url:key }}">change it</a>: the stems follow.</span></li>
+    <li><span><b>Take it with you.</b> The MP3 export keeps your mix, with speed and pitch: a backing track without your part, to play away from the computer.</span></li>
+  </ul>
+
+  <h2>What to expect</h2>
+  <p>The separation is good, not perfect, and that's why it's marked beta. A bit of one instrument can be heard in another, like the cymbals in the vocals. The piano is the weakest stem, as the authors of the model say themselves, and it often takes some of the guitar or keyboards with it. Reverb and effects stay with the instrument they belong to, more or less. To learn a part, this is rarely a problem; to make a clean recording, it's not the right tool.</p>
+  <p>Everything happens on your computer: your music is not uploaded anywhere. The separation uses a lot of processor and memory while it runs, so it's better to let it finish before you open other heavy apps. On a Mac with Intel it is deprecated: it can be very slow or fail.</p>'''

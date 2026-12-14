@@ -24,7 +24,7 @@ footer_guides = 'Guide'
 
 [home]
 title = 'Downstep: rallenta la musica senza cambiare tonalità. Gratis per Mac e Windows'
-description = "App gratuita per Mac e Windows per imparare i brani a orecchio. Rallenta la musica senza cambiare tonalità, cambia tonalità e ripeti in loop il passaggio difficile. Open source, funziona offline."
+description = "App gratuita per Mac e Windows per imparare i brani a orecchio. Rallenta la musica senza cambiare tonalità, cambia tonalità, ripeti in loop il passaggio difficile e separa gli strumenti. Open source, funziona offline."
 nav = '''
 <nav class="index" aria-label="Sezioni">
       <a href="#what">Cosa fa</a>
@@ -67,9 +67,13 @@ f4_chips = '<span class="chip">Assolo 70%</span><span class="chip">Brano intero 
 f5_tag = 'Effetti'
 f5_title = 'Equalizzatore e bilanciamento'
 f5_text = 'Un equalizzatore a 7 bande e il bilanciamento tra sinistra e destra, utili quando vuoi sentire meglio uno strumento.'
+f7_tag = 'Strumenti · beta'
+f7_title = 'Separa gli strumenti'
+f7_text = "Dividi un brano in voce, batteria, basso, chitarra, piano e il resto. Poi togli la tua parte e suonala tu, ascolta uno strumento da solo, o abbassa gli altri. Velocità, tonalità e loop funzionano come sempre. Succede tutto sul tuo computer: la prima volta Downstep scarica un modello da 74 MB."
+f7_alt = 'La card Strumenti: voce, batteria, basso, chitarra, piano e altro, ognuno con muto, solo e volume; la chitarra è muta'
 f6_tag = 'Export'
 f6_title = 'Export e backup'
-f6_text = 'Puoi esportare un brano in MP3 con le tue modifiche. Il backup contiene tutta la libreria, e lo ripristini su un altro Mac o su Windows.'
+f6_text = 'Puoi esportare un brano, o solo il suo loop A-B, in MP3 con le tue modifiche, o trasformare il loop in un nuovo brano della libreria. Il backup contiene tutta la libreria, e lo ripristini su un altro Mac o su Windows.'
 
 uses_title = "Casi d'uso"
 u1_tag = 'Voce'
@@ -91,7 +95,7 @@ u4_chips = '<span class="chip">+2 st</span>'
 
 screens_title = 'Schermate'
 shot1 = 'Libreria e studio'
-shot1_alt = 'Downstep su Mac: la libreria a sinistra, il player a destra con velocità al 75%, tonalità a meno 2 e il loop A-B attivo'
+shot1_alt = 'Downstep su Mac: la libreria a sinistra, il player a destra con gli strumenti separati, velocità al 75%, tonalità a meno 2 e il loop A-B attivo'
 shot2 = 'Playlist'
 shot2_alt = 'La scheda delle playlist'
 shot3 = 'Effetti'
@@ -148,10 +152,19 @@ catalog = '''
       <section class="surface">
         <div class="label">Export e backup</div>
         <ul class="rows">
-          <li class="row">{{ @icon:check }}<div><b>Export MP3</b><span>con le tue modifiche</span></div></li>
+          <li class="row">{{ @icon:check }}<div><b>Export MP3</b><span>con le tue modifiche, del brano o del loop</span></div></li>
           <li class="row">{{ @icon:check }}<div><b>Backup</b><span>brani, preset e playlist</span></div></li>
           <li class="row">{{ @icon:check }}<div><b>Ripristino</b><span>senza perdere quello che hai</span></div></li>
           <li class="row">{{ @icon:check }}<div><b>Stesso formato</b><span>su Mac e Windows</span></div></li>
+        </ul>
+      </section>
+      <section class="surface span">
+        <div class="label">Strumenti (beta)</div>
+        <ul class="rows">
+          <li class="row">{{ @icon:check }}<div><b>6 parti</b><span>voce, batteria, basso, chitarra, piano, il resto</span></div></li>
+          <li class="row">{{ @icon:check }}<div><b>Muto e assolo</b><span>per ogni parte</span></div></li>
+          <li class="row">{{ @icon:check }}<div><b>Volume</b><span>per ogni parte</span></div></li>
+          <li class="row">{{ @icon:check }}<div><b>Sul tuo computer</b><span>la tua musica non viene caricata da nessuna parte</span></div></li>
         </ul>
       </section>'''
 
@@ -176,6 +189,8 @@ faq = '''
         <p>Sì. La <a href="{{ @url:mac }}">pagina di download</a> ha un file a parte per i Mac con Intel. Serve macOS 11 o successivo.</p></details>
       <details><summary>C'è una versione per iPhone o Android?{{ @icon:expand_more }}</summary>
         <p>Per ora no. Mi piacerebbe fare una versione per iPhone, ma non c'è ancora una data.</p></details>
+      <details><summary>Quanto ci mette a separare gli strumenti?{{ @icon:expand_more }}</summary>
+        <p>Dipende dal computer e dalla durata del brano. Un brano di 4 minuti richiede un minuto o due su un computer recente, e 3 o 4 minuti su uno di qualche anno fa; su un computer lento, o con poca memoria, può volerci anche più di 10 minuti. Lo fai una volta per brano: gli strumenti restano salvati, circa 30 MB per un brano di 4 minuti. Sui Mac con processore Intel la separazione è deprecata: può essere molto lenta o fallire. <a href="{{ @url:stems }}">Come funziona, passo per passo</a>.</p></details>
       <details><summary>Posso importare da YouTube?{{ @icon:expand_more }}</summary>
         <p>Sì, incolli un link e l'app salva solo l'audio. Scaricare da YouTube può andare contro i suoi termini di servizio, quindi usalo solo per contenuti di cui hai i diritti.</p></details>
       <details><summary>Ho trovato un bug, o ho un'idea{{ @icon:expand_more }}</summary>
@@ -309,6 +324,7 @@ features = [
   'Velocità dal 25% al 200% senza cambiare la tonalità',
   'Tonalità fino a 12 semitoni sopra o sotto senza cambiare la velocità',
   'Loop A-B con scorciatoie da tastiera',
+  'Separa un brano in voce, batteria, basso, chitarra, piano e il resto, sul computer (beta)',
   'Importa file MP3, M4A, WAV e FLAC, o link di YouTube',
   'Libreria offline con playlist',
   'Velocità, tonalità e loop salvati per ogni brano, e preset con un nome',
@@ -324,11 +340,13 @@ more_title = 'Guide'
 list = '''
 <li><span><a href="{{ @url:slow }}"><b>Come rallentare un brano senza cambiare tonalità</b></a><br>Il time-stretching spiegato, e quanto rallentare.</span></li>
       <li><span><a href="{{ @url:key }}"><b>Come cambiare tonalità a una canzone</b></a><br>Per cantarla nella tua estensione, o suonarla con l'accordatura standard.</span></li>
-      <li><span><a href="{{ @url:loop }}"><b>Come imparare un brano a orecchio con il loop A-B</b></a><br>Ripeti il passaggio difficile, rallentalo, poi riaccelera.</span></li>'''
+      <li><span><a href="{{ @url:loop }}"><b>Come imparare un brano a orecchio con il loop A-B</b></a><br>Ripeti il passaggio difficile, rallentalo, poi riaccelera.</span></li>
+      <li><span><a href="{{ @url:stems }}"><b>Come separare gli strumenti di un brano</b></a><br>Togli la tua parte e suonaci sopra, o ascolta uno strumento da solo.</span></li>'''
 footer = '''
 <li><a href="{{ @url:slow }}">Rallentare un brano</a></li>
             <li><a href="{{ @url:key }}">Cambiare tonalità</a></li>
-            <li><a href="{{ @url:loop }}">Imparare con il loop</a></li>'''
+            <li><a href="{{ @url:loop }}">Imparare con il loop</a></li>
+            <li><a href="{{ @url:stems }}">Separare gli strumenti</a></li>'''
 
 [slow]
 title = 'Come rallentare un brano senza cambiare tonalità | Downstep'
@@ -418,3 +436,41 @@ body = '''
     <li><span><b>Lo ritrovi come l'avevi lasciato.</b> Ogni brano tiene la sua velocità, intonazione e il suo loop.</span></li>
   </ul></div>
   <p>Per saperne di più sulle due impostazioni: <a href="{{ @url:slow }}">rallentare senza cambiare tonalità</a> e <a href="{{ @url:key }}">cambiare tonalità</a>.</p>'''
+
+[stems]
+title = 'Come separare gli strumenti di un brano | Downstep'
+description = 'Dividi un brano in voce, batteria, basso, chitarra, piano e il resto, poi togli la tua parte e suonaci sopra, o ascolta uno strumento da solo. Passo per passo con Downstep, gratis per Mac e Windows.'
+nav = ''
+cta = '<a class="btn btn-primary btn-small head-cta" href="{{ @url:home }}#download">Scarica</a>'
+h1 = 'Come separare gli strumenti di un brano'
+answer = "Ti serve un'app che fa <b>separazione in stem</b>: divide un brano mixato nelle sue parti. Con Downstep importi il brano, scegli Separa strumenti dal suo menu, e dopo un minuto o due hai voce, batteria, basso, chitarra, piano e il resto, ognuno con muto, solo e volume. Gira sul tuo computer, ed è gratis, per Mac e Windows."
+body = '''
+<h2>Cosa vuol dire separare gli strumenti</h2>
+  <p>Un brano finito è un unico mix: tutti gli strumenti sono sommati in due canali, sinistro e destro. Le tracce originali dello studio nel file non ci sono. La separazione in stem prova a dividerle di nuovo: una rete neurale, addestrata su migliaia di brani, ascolta il mix e stima quale parte del suono appartiene a quale strumento. Ogni parte si chiama stem.</p>
+  <p>Downstep usa <a href="https://github.com/adefossez/demucs">Demucs</a>, un modello fatto da Meta e pubblicato open source, nella versione che divide un brano in sei stem: voce, batteria, basso, chitarra, piano e il resto. Intel l'ha convertito per <a href="https://github.com/openvinotoolkit/openvino">OpenVINO</a>, che lo fa girare sul processore del tuo computer.</p>
+
+  <h2>Passo per passo con Downstep</h2>
+  <div class="panel surface"><ol class="rows">
+    <li class="row"><span class="tile">1</span><div><b>Scarica e apri Downstep</b><p>È gratis, per <a href="{{ @url:mac }}">Mac</a> e <a href="{{ @url:windows }}">Windows</a>.</p></div></li>
+    <li class="row"><span class="tile">2</span><div><b>Importa il brano</b><p>Un file MP3, M4A, WAV o FLAC, oppure un link YouTube (solo per contenuti di cui hai i diritti).</p></div></li>
+    <li class="row"><span class="tile">3</span><div><b>Scegli Separa strumenti</b><p>È nel menu del brano, i tre puntini nella libreria. La prima volta Downstep ti chiede di scaricare il modello: 74 MB, una volta sola, da Hugging Face, dove lo pubblica Intel.</p></div></li>
+    <li class="row"><span class="tile">4</span><div><b>Aspetta un minuto o due</b><p>Una barra mostra a che punto è, e puoi fermarla. Un brano di 4 minuti richiede un minuto o due su un computer recente, e 3 o 4 minuti su uno di qualche anno fa. Su un computer lento, o con poca memoria, può volerci anche più di 10 minuti.</p></div></li>
+    <li class="row"><span class="tile">5</span><div><b>Passa a Strumenti</b><p>Nel player, la card Strumenti ha una riga per ogni stem: Muto, Solo e uno slider del volume. Brano intero torna al brano originale quando vuoi.</p></div></li>
+  </ol></div>
+  <figure class="shot-inline">
+    <img class="only-dark" src="{{ @root }}assets/screens/crop-stems-dark.webp" width="1030" height="600" loading="lazy" alt="La card Strumenti: voce, batteria, basso, chitarra, piano e altro, ognuno con muto, solo e volume; la chitarra è muta">
+    <img class="only-light" src="{{ @root }}assets/screens/crop-stems-light.webp" width="1030" height="600" loading="lazy" alt="La card Strumenti: voce, batteria, basso, chitarra, piano e altro, ognuno con muto, solo e volume; la chitarra è muta">
+  </figure>
+  <p>Un brano lo separi una volta sola: gli stem restano salvati, circa 30 MB per un brano di 4 minuti. Un brano con gli stem ha una piccola icona a livelli nella libreria.</p>
+
+  <h2>Come usarla per esercitarti</h2>
+  <ul class="list">
+    <li><span><b>Suona la tua parte sopra la band.</b> Togli il tuo strumento e suonalo tu, come se la band fosse nella stanza. Oppure tienilo a volume basso, se vuoi ancora una guida.</span></li>
+    <li><span><b>Senti la linea che stai imparando.</b> Metti in Solo il basso, o la chitarra, e le note escono dal mix. Con la velocità al 70% e un <a href="{{ @url:loop }}">loop A-B</a> attorno al passaggio, anche una linea veloce diventa chiara.</span></li>
+    <li><span><b>Canta senza il cantante.</b> Togli la voce e hai una base. Se la tonalità è troppo alta o troppo bassa, <a href="{{ @url:key }}">cambiala</a>: gli stem la seguono.</span></li>
+    <li><span><b>Portala con te.</b> L'export in MP3 tiene il tuo mix, con velocità e tonalità: una base senza la tua parte, da suonare lontano dal computer.</span></li>
+  </ul>
+
+  <h2>Cosa aspettarti</h2>
+  <p>La separazione è buona, non perfetta, ed è per questo che è in beta. Un po' di uno strumento si può sentire in un altro, come i piatti nella voce. Il piano è lo stem più debole, lo dicono gli stessi autori del modello, e spesso si porta dietro un po' di chitarra o di tastiere. Riverbero ed effetti restano, più o meno, con lo strumento a cui appartengono. Per imparare una parte è raramente un problema; per fare una registrazione pulita non è lo strumento giusto.</p>
+  <p>Succede tutto sul tuo computer: la tua musica non viene caricata da nessuna parte. Mentre lavora, la separazione usa molto processore e memoria, quindi è meglio lasciarla finire prima di aprire altre app pesanti. Sui Mac con processore Intel è deprecata: può essere molto lenta o fallire.</p>'''
