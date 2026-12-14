@@ -9,6 +9,10 @@ The renders come from ScreenRenderTest, at 2x (one dp is two pixels):
 Needs Pillow. The crops are boxes in dp of the 1280 dp wide window: if the layout of the player
 changes, check them against the renders. Update the width and height in templates/home.html if a
 size changes.
+
+scripts/leak-check.sh also reads binary files, and a short denied term can turn up by chance in
+the compressed bytes of an image. If it flags a screenshot, save that one at a slightly lower
+quality (85 instead of 86) and run the check again.
 """
 
 import sys
