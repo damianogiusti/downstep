@@ -217,7 +217,11 @@ section.block { padding: 88px 0 8px; }
 .catalog .label { padding: 0 12px 8px; }
 .catalog .row { padding: 8px 12px; align-items: flex-start; }
 .catalog .row .ic { width: 20px; height: 20px; color: var(--amber); margin-top: 2px; }
+/* The seventh section takes a whole row, its items in two columns, so no card is left alone. */
+.catalog .span { grid-column: 1 / -1; }
+.catalog .span .rows { display: grid; grid-template-columns: 1fr 1fr; }
 @media (max-width: 900px) { .catalog { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .catalog .span .rows { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .catalog { grid-template-columns: 1fr; } }
 
 /* Download choice on the home page */

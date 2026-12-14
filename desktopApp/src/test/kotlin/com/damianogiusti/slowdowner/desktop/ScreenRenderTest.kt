@@ -19,6 +19,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.damianogiusti.slowdowner.data.playback.DesktopPlaybackEngine
 import com.damianogiusti.slowdowner.data.playback.NativeEngine
+import com.damianogiusti.slowdowner.data.playback.NativeStemWriter
+import com.damianogiusti.slowdowner.data.playback.StemFormat
+import com.damianogiusti.slowdowner.data.playback.StemWriterOpenResult
 import com.damianogiusti.slowdowner.data.support.SupportPromptDto
 import com.damianogiusti.slowdowner.desktop.update.UpdateSettings
 import com.damianogiusti.slowdowner.data.stems.StemFileDto
@@ -94,6 +97,14 @@ import kotlin.test.AfterTest
 import kotlin.test.assertIs
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import com.damianogiusti.slowdowner.domain.effects.EffectsSettings
+import com.damianogiusti.slowdowner.domain.effects.UpdateEffectsSettingsUseCase
+import com.damianogiusti.slowdowner.domain.playback.LoopRegion
+import com.damianogiusti.slowdowner.domain.playlists.AddTrackToPlaylistUseCase
+import com.damianogiusti.slowdowner.domain.playlists.CreatePlaylistUseCase
+import com.damianogiusti.slowdowner.domain.playlists.PlaylistResult
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Assume
 
 /**
  * Renders the real app (desktop bindings) off screen and saves PNGs in build/screenshots: a smoke test
@@ -383,6 +394,91 @@ class ScreenRenderTest {
         }
     }
 
+    /**
+     * The screenshots of the website (website/static/assets/screens), in both themes: a demo library of
+     * public domain songs, one of them open with speed, pitch, loop, presets and separated instruments.
+     * Off by default; ./gradlew :desktopApp:test --tests '*ScreenRenderTest*website*' -PwebsiteScreens=true,
+     * then website/screens.py turns build/website-screens into the site's images.
+     */
+    @Test
+    fun `the website screenshots render`() {
+        Assume.assumeTrue("set -PwebsiteScreens=true", System.getProperty("slowdowner.websiteScreens") == "true")
+        val folder = Files.createTempDirectory("slowdowner-website-audio").toFile()
+        // Imported oldest first: the library lists the most recent at the top.
+        val songs = listOf(
+            "Wayfaring Stranger" to 205, "Saint James Infirmary" to 238, "Amazing Grace" to 191, "Danny Boy" to 226,
+            "House of the Rising Sun" to 252, "Scarborough Fair" to 199, "Greensleeves" to 233,
+        )
+        val tracks = songs.associate { (title, seconds) ->
+            val file = File(folder, "$title.wav").apply { writeBytes(rhythmWav(seconds)) }
+            val imported = runBlocking { koin.get<ImportDocumentUseCase>()(file.path) }
+            assertIs<ImportResult.Success>(imported)
+            title to imported.track
+        }
+        val open = requireNotNull(tracks["House of the Rising Sun"])
+        val seconds = 252f
+        val loop = LoopRegion(start = 76 / seconds, end = 112 / seconds, isOn = true)
+        runBlocking {
+            // The newest playlist comes first.
+            for ((name, tracksIn) in listOf(
+                "Thursday rehearsal" to listOf("House of the Rising Sun", "Danny Boy", "Scarborough Fair", "Saint James Infirmary"),
+                "Warm-up" to listOf("Greensleeves", "Amazing Grace"),
+            )) {
+                val created = koin.get<CreatePlaylistUseCase>()(name)
+                assertIs<PlaylistResult.Done>(created)
+                for (title in tracksIn) koin.get<AddTrackToPlaylistUseCase>()(created.playlistId, requireNotNull(tracks[title]).id)
+            }
+            val practice = koin.get<PracticeRepository>()
+            practice.savePreset(open.id, "Solo 70%", PracticeSettings(70f, 0f, loop))
+            practice.savePreset(open.id, "Full song -2", PracticeSettings(100f, -2f, LoopRegion.WHOLE_FILE))
+            practice.saveLastState(open.id, PracticeSettings(speedPercent = 75f, pitchSemitones = -2f, loop = loop))
+            koin.get<UpdateEffectsSettingsUseCase>()(
+                flowOf(EffectsSettings(eqEnabled = true, preampDb = -3f, bandGainsDb = listOf(3f, 1.5f, -2f, 0f, 4f, 2.5f, -1f))),
+            )
+            // The guitar muted: you play it yourself.
+            val stems = koin.get<StemsStore>()
+            val gains = listOf("VOCALS" to 0.8f, "DRUMS" to 0.7f, "BASS" to 0.9f, "GUITAR" to 1f, "PIANO" to 0.5f, "OTHER" to 0.6f)
+            // MP3, as a separation writes them: the engine opens stems with its MP3 decoder only.
+            for ((name, _) in gains) writeStemMp3(File(stems.dirFor(open.id), "${name.lowercase()}.mp3"), seconds = 252)
+            stems.add(
+                TrackStemsDto(open.id, "htdemucs-6s-ov", "STEMS", gains.map { (name, gain) ->
+                    StemFileDto(name, "${name.lowercase()}.mp3", gain, isMuted = name == "GUITAR")
+                }),
+            )
+            koin.get<OpenTrackForPracticeUseCase>()(open)
+        }
+        koin.get<PlaybackEngine>().seekTo(91 / seconds)
+
+        fun click(xDp: Float, yDp: Float) {
+            scene.sendPointerEvent(PointerEventType.Press, Offset(xDp * 2, yDp * 2))
+            scene.sendPointerEvent(PointerEventType.Release, Offset(xDp * 2, yDp * 2))
+        }
+        // 1100 dp: tall enough for the whole player pane, presets included.
+        val out = File("build/website-screens")
+        for (scheme in ColorScheme.entries) {
+            val name = scheme.name.lowercase()
+            render(File(out, "practice-$name.png"), widthDp = 1280, heightDp = 1100, scheme = scheme)
+            render(File(out, "playlists-$name.png"), widthDp = 1280, heightDp = 1100, scheme = scheme,
+                afterFirstFrames = { click(545f, 116f) })
+            render(File(out, "effects-$name.png"), widthDp = 1280, heightDp = 820, scheme = scheme,
+                afterFirstFrames = { click(1203f, 31f) })
+        }
+
+        // A track without stems, for the crop of the timeline, the transport and the loop card together.
+        val plain = requireNotNull(tracks["Greensleeves"])
+        val plainSeconds = 233f
+        runBlocking {
+            koin.get<PracticeRepository>().saveLastState(
+                plain.id, PracticeSettings(75f, -2f, LoopRegion(start = 70 / plainSeconds, end = 104 / plainSeconds, isOn = true)),
+            )
+            koin.get<OpenTrackForPracticeUseCase>()(plain)
+        }
+        koin.get<PlaybackEngine>().seekTo(84 / plainSeconds)
+        for (scheme in ColorScheme.entries) {
+            render(File(out, "loop-${scheme.name.lowercase()}.png"), widthDp = 1280, heightDp = 820, scheme = scheme)
+        }
+    }
+
     private fun playerActions() = PlayerContentActions(
         transport = TransportActions({}, {}, {}, {}),
         loop = LoopActions({}, {}, {}, {}, {}, {}, {}, {}, TimelineActions({}, { _, _ -> })),
@@ -522,6 +618,23 @@ class ScreenRenderTest {
         val swell = 0.35 + 0.65 * sin(PI * t / seconds)
         val hit = exp(-(t % 0.5) * 9)
         (0.12 + 0.88 * hit) * swell * sin(2 * PI * 220 * t)
+    }
+
+    /** A mono MP3 of the rhythm, written by the engine's stem writer. */
+    private fun writeStemMp3(file: File, seconds: Int) {
+        val rate = 22_050
+        val opened = NativeStemWriter.open(file.path, StemFormat(sampleRate = rate, channels = 1))
+        assertIs<StemWriterOpenResult.Opened>(opened)
+        opened.writer.use { writer ->
+            val chunk = FloatArray(rate)
+            for (second in 0 until seconds) {
+                for (i in chunk.indices) {
+                    val t = second + i.toDouble() / rate
+                    chunk[i] = ((0.12 + 0.88 * exp(-(t % 0.5) * 9)) * 0.5 * sin(2 * PI * 220 * t)).toFloat()
+                }
+                assertTrue(writer.write(chunk))
+            }
+        }
     }
 
     /** 10 s stereo 16-bit tone, so the player has a real file to open. */

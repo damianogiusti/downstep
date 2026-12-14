@@ -52,6 +52,8 @@ tasks.test {
     // The real app swap (scripts, disk images, Trash) runs only in CI, on machines that are thrown away:
     // ./gradlew :desktopApp:test -PupdateSwapTests=true. Never on a developer's computer.
     systemProperty("slowdowner.updateSwapTests", providers.gradleProperty("updateSwapTests").getOrElse("false"))
+    // The website's screenshots (ScreenRenderTest): ./gradlew :desktopApp:test -PwebsiteScreens=true.
+    systemProperty("slowdowner.websiteScreens", providers.gradleProperty("websiteScreens").getOrElse("false"))
     enabled = osName.startsWith("Mac") || isWindows
 }
 

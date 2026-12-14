@@ -24,7 +24,7 @@ footer_guides = 'Guides'
 
 [home]
 title = 'Downstep: slow down music without changing the pitch. Free for Mac and Windows'
-description = 'Free app for Mac and Windows to learn songs by ear. Slow down music without changing the pitch, change the key, and loop the hard part. Open source, works offline.'
+description = 'Free app for Mac and Windows to learn songs by ear. Slow down music without changing the pitch, change the key, loop the hard part, and separate the instruments. Open source, works offline.'
 nav = '''
 <nav class="index" aria-label="Sections">
       <a href="#what">What it does</a>
@@ -67,9 +67,13 @@ f4_chips = '<span class="chip">Solo 70%</span><span class="chip">Whole song −2
 f5_tag = 'Effects'
 f5_title = 'Equalizer and balance'
 f5_text = 'A 7-band equalizer and a left and right balance, useful when you want to hear one instrument better.'
+f7_tag = 'Instruments · beta'
+f7_title = 'Separate the instruments'
+f7_text = "Split a song into vocals, drums, bass, guitar, piano and the rest. Then mute your part and play it yourself, listen to one instrument alone, or turn the others down. Speed, pitch and loop work as usual. It all happens on your computer: the first time, Downstep downloads a 74 MB model."
+f7_alt = 'The Instruments card: vocals, drums, bass, guitar, piano and other, each with mute, solo and volume; the guitar is muted'
 f6_tag = 'Export'
 f6_title = 'Export and backup'
-f6_text = 'You can export a song to MP3 with your changes applied. The backup holds the whole library, and you can restore it on another Mac or on Windows.'
+f6_text = 'You can export a song, or only its A-B loop, to MP3 with your changes applied, or turn the loop into a new song in the library. The backup holds the whole library, and you can restore it on another Mac or on Windows.'
 
 uses_title = 'Use cases'
 u1_tag = 'Voice'
@@ -91,7 +95,7 @@ u4_chips = '<span class="chip">+2 st</span>'
 
 screens_title = 'Screens'
 shot1 = 'Library and practice'
-shot1_alt = 'Downstep on Mac: the library on the left, the player on the right with speed at 75%, pitch at minus 2 and the A-B loop on'
+shot1_alt = 'Downstep on Mac: the library on the left, the player on the right with the separated instruments, speed at 75%, pitch at minus 2 and the A-B loop on'
 shot2 = 'Playlists'
 shot2_alt = 'The playlists tab'
 shot3 = 'Effects'
@@ -148,10 +152,19 @@ catalog = '''
       <section class="surface">
         <div class="label">Export and backup</div>
         <ul class="rows">
-          <li class="row">{{ @icon:check }}<div><b>MP3 export</b><span>with your changes</span></div></li>
+          <li class="row">{{ @icon:check }}<div><b>MP3 export</b><span>with your changes, of the song or of the loop</span></div></li>
           <li class="row">{{ @icon:check }}<div><b>Backup</b><span>songs, presets and playlists</span></div></li>
           <li class="row">{{ @icon:check }}<div><b>Restore</b><span>without losing what you have</span></div></li>
           <li class="row">{{ @icon:check }}<div><b>Same format</b><span>on Mac and Windows</span></div></li>
+        </ul>
+      </section>
+      <section class="surface span">
+        <div class="label">Instruments (beta)</div>
+        <ul class="rows">
+          <li class="row">{{ @icon:check }}<div><b>6 parts</b><span>vocals, drums, bass, guitar, piano, the rest</span></div></li>
+          <li class="row">{{ @icon:check }}<div><b>Mute and solo</b><span>for each part</span></div></li>
+          <li class="row">{{ @icon:check }}<div><b>Volume</b><span>for each part</span></div></li>
+          <li class="row">{{ @icon:check }}<div><b>On your computer</b><span>your music is not uploaded anywhere</span></div></li>
         </ul>
       </section>'''
 
@@ -176,6 +189,8 @@ faq = '''
         <p>Yes. The <a href="{{ @url:mac }}">download page</a> has a separate file for Macs with Intel. You need macOS 11 or later.</p></details>
       <details><summary>Is there an iPhone or Android version?{{ @icon:expand_more }}</summary>
         <p>Not for now. I'd like to make an iPhone version, but there is no date yet.</p></details>
+      <details><summary>How long does separating the instruments take?{{ @icon:expand_more }}</summary>
+        <p>It depends on the computer and on the length of the song. A 4-minute song takes a minute or two on a recent computer, and 3 or 4 minutes on one that is a few years old; on a slow computer it can take longer. You do it once per song: the instruments stay saved, about 30 MB for a 4-minute song. On a Mac with Intel the separation is deprecated: it can be very slow or fail.</p></details>
       <details><summary>Can I import from YouTube?{{ @icon:expand_more }}</summary>
         <p>Yes, paste a link and the app saves only the audio. Downloading from YouTube can be against its terms of service, so use it only for content you have the rights to.</p></details>
       <details><summary>I found a bug, or I have an idea{{ @icon:expand_more }}</summary>
@@ -309,6 +324,7 @@ features = [
   'Speed from 25% to 200% without changing the pitch',
   'Pitch shift up to 12 semitones up or down without changing the speed',
   'A-B loop with keyboard shortcuts',
+  'Separate a song into vocals, drums, bass, guitar, piano and the rest, on the computer (beta)',
   'Import MP3, M4A, WAV and FLAC files, or YouTube links',
   'Offline library with playlists',
   'Speed, pitch and loop saved for each song, and named presets',

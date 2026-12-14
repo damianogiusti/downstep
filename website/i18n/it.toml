@@ -24,7 +24,7 @@ footer_guides = 'Guide'
 
 [home]
 title = 'Downstep: rallenta la musica senza cambiare tonalità. Gratis per Mac e Windows'
-description = "App gratuita per Mac e Windows per imparare i brani a orecchio. Rallenta la musica senza cambiare tonalità, cambia tonalità e ripeti in loop il passaggio difficile. Open source, funziona offline."
+description = "App gratuita per Mac e Windows per imparare i brani a orecchio. Rallenta la musica senza cambiare tonalità, cambia tonalità, ripeti in loop il passaggio difficile e separa gli strumenti. Open source, funziona offline."
 nav = '''
 <nav class="index" aria-label="Sezioni">
       <a href="#what">Cosa fa</a>
@@ -67,9 +67,13 @@ f4_chips = '<span class="chip">Assolo 70%</span><span class="chip">Brano intero 
 f5_tag = 'Effetti'
 f5_title = 'Equalizzatore e bilanciamento'
 f5_text = 'Un equalizzatore a 7 bande e il bilanciamento tra sinistra e destra, utili quando vuoi sentire meglio uno strumento.'
+f7_tag = 'Strumenti · beta'
+f7_title = 'Separa gli strumenti'
+f7_text = "Dividi un brano in voce, batteria, basso, chitarra, piano e il resto. Poi togli la tua parte e suonala tu, ascolta uno strumento da solo, o abbassa gli altri. Velocità, tonalità e loop funzionano come sempre. Succede tutto sul tuo computer: la prima volta Downstep scarica un modello da 74 MB."
+f7_alt = 'La card Strumenti: voce, batteria, basso, chitarra, piano e altro, ognuno con muto, assolo e volume; la chitarra è muta'
 f6_tag = 'Export'
 f6_title = 'Export e backup'
-f6_text = 'Puoi esportare un brano in MP3 con le tue modifiche. Il backup contiene tutta la libreria, e lo ripristini su un altro Mac o su Windows.'
+f6_text = 'Puoi esportare un brano, o solo il suo loop A-B, in MP3 con le tue modifiche, o trasformare il loop in un nuovo brano della libreria. Il backup contiene tutta la libreria, e lo ripristini su un altro Mac o su Windows.'
 
 uses_title = "Casi d'uso"
 u1_tag = 'Voce'
@@ -91,7 +95,7 @@ u4_chips = '<span class="chip">+2 st</span>'
 
 screens_title = 'Schermate'
 shot1 = 'Libreria e studio'
-shot1_alt = 'Downstep su Mac: la libreria a sinistra, il player a destra con velocità al 75%, tonalità a meno 2 e il loop A-B attivo'
+shot1_alt = 'Downstep su Mac: la libreria a sinistra, il player a destra con gli strumenti separati, velocità al 75%, tonalità a meno 2 e il loop A-B attivo'
 shot2 = 'Playlist'
 shot2_alt = 'La scheda delle playlist'
 shot3 = 'Effetti'
@@ -148,10 +152,19 @@ catalog = '''
       <section class="surface">
         <div class="label">Export e backup</div>
         <ul class="rows">
-          <li class="row">{{ @icon:check }}<div><b>Export MP3</b><span>con le tue modifiche</span></div></li>
+          <li class="row">{{ @icon:check }}<div><b>Export MP3</b><span>con le tue modifiche, del brano o del loop</span></div></li>
           <li class="row">{{ @icon:check }}<div><b>Backup</b><span>brani, preset e playlist</span></div></li>
           <li class="row">{{ @icon:check }}<div><b>Ripristino</b><span>senza perdere quello che hai</span></div></li>
           <li class="row">{{ @icon:check }}<div><b>Stesso formato</b><span>su Mac e Windows</span></div></li>
+        </ul>
+      </section>
+      <section class="surface span">
+        <div class="label">Strumenti (beta)</div>
+        <ul class="rows">
+          <li class="row">{{ @icon:check }}<div><b>6 parti</b><span>voce, batteria, basso, chitarra, piano, il resto</span></div></li>
+          <li class="row">{{ @icon:check }}<div><b>Muto e assolo</b><span>per ogni parte</span></div></li>
+          <li class="row">{{ @icon:check }}<div><b>Volume</b><span>per ogni parte</span></div></li>
+          <li class="row">{{ @icon:check }}<div><b>Sul tuo computer</b><span>la tua musica non viene caricata da nessuna parte</span></div></li>
         </ul>
       </section>'''
 
@@ -176,6 +189,8 @@ faq = '''
         <p>Sì. La <a href="{{ @url:mac }}">pagina di download</a> ha un file a parte per i Mac con Intel. Serve macOS 11 o successivo.</p></details>
       <details><summary>C'è una versione per iPhone o Android?{{ @icon:expand_more }}</summary>
         <p>Per ora no. Mi piacerebbe fare una versione per iPhone, ma non c'è ancora una data.</p></details>
+      <details><summary>Quanto ci mette a separare gli strumenti?{{ @icon:expand_more }}</summary>
+        <p>Dipende dal computer e dalla durata del brano. Un brano di 4 minuti richiede un minuto o due su un computer recente, e 3 o 4 minuti su uno di qualche anno fa; su un computer lento può volerci di più. Lo fai una volta per brano: gli strumenti restano salvati, circa 30 MB per un brano di 4 minuti. Sui Mac con processore Intel la separazione è deprecata: può essere molto lenta o fallire.</p></details>
       <details><summary>Posso importare da YouTube?{{ @icon:expand_more }}</summary>
         <p>Sì, incolli un link e l'app salva solo l'audio. Scaricare da YouTube può andare contro i suoi termini di servizio, quindi usalo solo per contenuti di cui hai i diritti.</p></details>
       <details><summary>Ho trovato un bug, o ho un'idea{{ @icon:expand_more }}</summary>
@@ -309,6 +324,7 @@ features = [
   'Velocità dal 25% al 200% senza cambiare la tonalità',
   'Tonalità fino a 12 semitoni sopra o sotto senza cambiare la velocità',
   'Loop A-B con scorciatoie da tastiera',
+  'Separa un brano in voce, batteria, basso, chitarra, piano e il resto, sul computer (beta)',
   'Importa file MP3, M4A, WAV e FLAC, o link di YouTube',
   'Libreria offline con playlist',
   'Velocità, tonalità e loop salvati per ogni brano, e preset con un nome',
