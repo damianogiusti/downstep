@@ -94,8 +94,10 @@ import kotlin.system.exitProcess
 
 fun main() {
     val mainStarted = Instant.now()
+    // Before anything draws: the splash texts are the first to need Skia (GraphicsLibrary).
+    val graphicsProblem = GraphicsLibrary.load()
     val splash = launcherSplash()
-    splash?.let { SplashOverlay.start(it, appVersion) }
+    if (graphicsProblem == null) splash?.let { SplashOverlay.start(it, appVersion) }
     val directories = AppDirectories()
     // An update is putting the new version in place, and this copy would lock its files: it opens again
     // by itself. Before anything else, so that this process ends as soon as it can.
@@ -121,6 +123,20 @@ fun main() {
     CrashReporting.start(appVersion, directories)
     val logger = CrashReporting.logger()
     instanceProblems.forEach { (message, error, properties) -> logger.w(message, error, properties) }
+    graphicsProblem?.let { error ->
+        // No window can open without Skia: say why in plain Swing, and quit before the engine starts.
+        val reason = GraphicsLibrary.reason()
+        val properties = mapOf("reason" to reason, "arch" to cpuArchitecture())
+        // Windows' choice, as for the engine's DLLs (DOWNSTEP-H): a warning, not an issue.
+        if (reason == GraphicsLibrary.BLOCKED_BY_POLICY) {
+            logger.w("Cannot load the graphics library", error, properties)
+        } else {
+            logger.e("Cannot load the graphics library", error, properties)
+        }
+        GraphicsLibrary.showCannotStart(reason)
+        CrashReporting.flush(2.seconds)
+        exitProcess(1)
+    }
     // How the last update went on this computer: the script itself cannot report.
     UpdateSwapFiles.takeResult(directories.updateWork)?.let { logger.i("Update swap result", mapOf("outcome" to it)) }
     val (engine, hasAudioOutput, isEngineBlocked) = startEngine(logger)
