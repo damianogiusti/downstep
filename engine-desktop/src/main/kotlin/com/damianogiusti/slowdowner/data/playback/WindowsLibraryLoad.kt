@@ -27,8 +27,9 @@ class EngineLibraryBlockedException(cause: Throwable, val library: String = ENGI
 /**
  * The Windows error code of loading a DLL. Java's UnsatisfiedLinkError only carries the system's text,
  * in the language of Windows: the code tells a security policy block from a broken or missing file.
+ * Public for the app, which reads it for Skia's library too.
  */
-internal object WindowsLibraryLoad {
+object WindowsLibraryLoad {
 
     private val isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows")
 
@@ -44,11 +45,11 @@ internal object WindowsLibraryLoad {
      * [error] wrapped in [EngineLibraryBlockedException] when loading [library] once more fails by
      * policy, else [error] itself. Only after a failure: it loads the DLL again just to read the code.
      */
-    fun explain(library: Path, error: Throwable): Throwable =
+    internal fun explain(library: Path, error: Throwable): Throwable =
         if (isBlockedByPolicy(runCatching { errorCode(library) }.getOrNull())) EngineLibraryBlockedException(error, libraryKind(library)) else error
 
     /** Few values on purpose: a log property. */
-    fun libraryKind(library: Path): String =
+    internal fun libraryKind(library: Path): String =
         if (library.fileName.toString().lowercase().startsWith("mp3lame")) EngineLibraryBlockedException.LAME else EngineLibraryBlockedException.ENGINE
 
     /** GetLastError of LoadLibraryW on [library]; null when it loads or off Windows. */
