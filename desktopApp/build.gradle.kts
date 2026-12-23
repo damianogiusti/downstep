@@ -155,8 +155,8 @@ compose.desktop {
 // Class-data sharing (CDS), for a faster cold start: the JDK's classes come mapped from an archive
 // instead of being parsed and verified at every launch. A small gain, measured on Windows to the
 // first composition: 1.51 s instead of 1.54 s with a warm disk cache, 1.54 s instead of 1.76 s in a
-// colder series. jlink leaves the JDK's default archive out of the bundled runtime unless asked, and
-// this Compose plugin has no CDS option.
+// colder series. jlink leaves the JDK's default archive out of the bundled runtime unless asked.
+// (Compose has a CDS option of its own since 1.13.0, not tried here.)
 //
 // The app's own classes are not archived. -XX:+AutoCreateSharedArchive (archive at the first exit,
 // map it after) made that first start take ~14 s instead of 1.5 and needs a writable app folder; the
