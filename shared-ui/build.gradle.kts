@@ -9,8 +9,9 @@ plugins {
 kotlin {
     androidLibrary {
         namespace = "com.damianogiusti.slowdowner.ui"
-        compileSdk = 37
-        minSdk = 23
+        // Both are the least that Compose 1.13 accepts.
+        compileSdk { version = release(37) { minorApiLevel = 1 } }
+        minSdk = 24
         // Compose resources (strings, drawables, fonts) are packaged as Android assets.
         androidResources { enable = true }
         compilerOptions {
