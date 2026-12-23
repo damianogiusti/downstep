@@ -125,7 +125,25 @@ class OpenVinoRuntimeTest {
             val error = assertFailsWith<OpenVinoException> { runtime.loadModel(missing, folder.resolve("secret-name.bin")) }
             assertNotNull(error.status)
             assertTrue(!error.message.orEmpty().contains("secret-name"), error.message)
+            // The reason, not only the line of OpenVINO's source that reports it.
+            assertTrue(error.message.orEmpty().contains("Could not open the file"), error.message)
         }
+    }
+
+    @Test
+    fun `when OpenVINO quotes a Windows path then the reason keeps the text around it`() {
+        val text = "Exception from src\\inference\\src\\cpp\\core.cpp:84:\n" +
+            "Unable to read the model: \"C:\\Users\\Anna Rossi\\model.xml\" Please check it.\n\n"
+
+        assertEquals(
+            "Exception from src\\inference\\src\\cpp\\core.cpp:84: Unable to read the model: \"<path>\" Please check it.",
+            openVinoReason(text),
+        )
+    }
+
+    @Test
+    fun `when a path has no quotes then it goes away up to the end of the line`() {
+        assertEquals("Cannot open <path> Next line", openVinoReason("Cannot open /Users/anna/My Music/model.bin\nNext line"))
     }
 
     @Test
