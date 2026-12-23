@@ -9,6 +9,8 @@ import com.damianogiusti.slowdowner.domain.library.LibraryRepository
 import com.damianogiusti.slowdowner.logging.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -44,21 +46,32 @@ class DefaultLibraryRepository(
         onProgress: (ImportProgress) -> Unit,
     ): ImportResult = withContext(dispatcher) {
         val attempt = ImportAttempt(source = SOURCE_YOUTUBE, url = url)
-        mapErrors(onIoError = ImportResult.NetworkError, attempt = attempt) {
+        mapErrors(onIoError = ImportResult.NetworkError, attempt = attempt) { importVideoWithRetries(attempt, url, onProgress) }
+    }
+
+    /**
+     * YouTube refuses the stream URL of about one resolve in three, whatever the video or the format:
+     * it serves the first minute and answers 403 to the rest. That URL stays refused, so asking for it
+     * again is useless, but each new resolve gets a new URL with the same odds. The refusal comes with
+     * the first chunk, so a try costs a second or two and no download. The last refusal goes to mapErrors.
+     */
+    private suspend fun importVideoWithRetries(
+        attempt: ImportAttempt,
+        url: String,
+        onProgress: (ImportProgress) -> Unit,
+    ): LibraryTrackDto {
+        while (true) {
+            // Resolving is blocking: a cancelled import stops here, not after the next resolve.
+            currentCoroutineContext().ensureActive()
+            attempt.count++
             try {
-                importVideo(url, onProgress)
+                return importVideo(url, onProgress)
             } catch (e: HttpStatusException) {
-                if (e.status !in STREAM_REFUSED_STATUSES) throw e
-                // Stream URLs are signed and expire, and YouTube refuses some for a while: users who
-                // try again by hand seconds later succeed. A fresh resolve gets a new URL, maybe of
-                // another format, so the download starts over instead of resuming. Once only: a
-                // second refusal goes to mapErrors.
-                attempt.hasRetried = true
+                if (e.status !in STREAM_REFUSED_STATUSES || attempt.count == MAX_STREAM_ATTEMPTS) throw e
                 logger.w(
                     "Import stream refused, resolving again",
-                    properties = mapOf("source" to SOURCE_YOUTUBE, "status" to e.status.toString()),
+                    properties = mapOf("source" to SOURCE_YOUTUBE, "status" to e.status.toString(), "attempt" to attempt.count.toString()),
                 )
-                importVideo(url, onProgress)
             }
         }
     }
@@ -165,10 +178,10 @@ class DefaultLibraryRepository(
         val properties = mapOf(
             "source" to attempt.source,
             "status" to e.status.toString(),
-            "retried" to attempt.hasRetried.toString(),
+            "attempts" to attempt.count.toString(),
         ) + link(attempt.url)
         if (e.status < HTTP_SERVER_ERROR) {
-            // The stream was refused (403, 404), after a fresh resolve for 403 and 410: usually YouTube
+            // The stream was refused (403, 404), after every try for 403 and 410: usually YouTube
             // changed and the extractor needs an update. It is not a network error for the user.
             logger.e("Import refused by the server", e, properties)
             ImportResult.Unavailable
@@ -187,7 +200,8 @@ class DefaultLibraryRepository(
 
     /** What the logs of one import say about it. [url] is null for a file. */
     private class ImportAttempt(val source: String, val url: String?) {
-        var hasRetried = false
+        /** Times the video was resolved: always 0 for a file. */
+        var count = 0
     }
 
     /**
@@ -213,6 +227,8 @@ class DefaultLibraryRepository(
         const val HTTP_SERVER_ERROR = 500
         /** Forbidden and Gone: what a stream URL that expired or was refused answers. */
         val STREAM_REFUSED_STATUSES = setOf(403, 410)
+        /** With one resolve in three refused, five in a row are refused less than once in a hundred imports. */
+        const val MAX_STREAM_ATTEMPTS = 5
         const val DEFAULT_NAME = "audio"
         const val DEFAULT_EXTENSION = "bin"
         val MP4_EXTENSIONS = setOf("m4a", "mp4")

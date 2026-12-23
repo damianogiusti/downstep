@@ -5,6 +5,8 @@ import com.damianogiusti.slowdowner.domain.library.ImportProgress
 import com.damianogiusti.slowdowner.domain.library.ImportResult
 import com.damianogiusti.slowdowner.fake.RecordingLogger
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -131,7 +133,7 @@ class DefaultLibraryRepositoryTest {
         assertEquals(2, progress.count { it == ImportProgress.Resolving })
         val retry = logger.at('W').single()
         assertEquals("Import stream refused, resolving again", retry.message)
-        assertEquals(mapOf("source" to "youtube", "status" to "403"), retry.properties)
+        assertEquals(mapOf("source" to "youtube", "status" to "403", "attempt" to "1"), retry.properties)
         assertTrue(logger.at('E').isEmpty())
         // The refused attempt leaves no staging file behind.
         assertEquals(listOf(File((result as ImportResult.Success).track.filePath)), folder.root.listFiles()!!.toList())
@@ -146,16 +148,40 @@ class DefaultLibraryRepositoryTest {
     }
 
     @Test
-    fun `when YouTube refuses the stream twice then it is unavailable and an error that says it retried`() = runTest {
+    fun `when YouTube refuses the stream four times then the fifth resolve is imported`() = runTest {
+        repeat(4) { http.errors += HttpStatusException(403) }
+
+        assertTrue(repository().importFromUrl(URL) {} is ImportResult.Success)
+        assertEquals(5, youTube.resolveCount)
+        assertEquals(listOf("1", "2", "3", "4"), logger.at('W').map { it.properties["attempt"] })
+        assertTrue(logger.at('E').isEmpty())
+    }
+
+    @Test
+    fun `when YouTube refuses every stream then it is unavailable and one error that counts the attempts`() = runTest {
         http.error = HttpStatusException(403)
 
         assertEquals(ImportResult.Unavailable, repository().importFromUrl(URL) {})
-        assertEquals(2, youTube.resolveCount)
+        assertEquals(5, youTube.resolveCount)
         assertEquals(
-            mapOf("source" to "youtube", "status" to "403", "retried" to "true", "url" to URL),
+            mapOf("source" to "youtube", "status" to "403", "attempts" to "5", "url" to URL),
             logger.at('E').single().properties,
         )
         assertTrue(store.tracks.value.isEmpty())
+    }
+
+    @Test
+    fun `when the import is cancelled after a refusal then the video is not resolved again`() = runTest {
+        http.error = HttpStatusException(403)
+        val job = Job()
+
+        val import = launch(job) {
+            repository().importFromUrl(URL) { if (it == ImportProgress.Resolving) job.cancel() }
+        }
+        import.join()
+
+        assertEquals(1, youTube.resolveCount)
+        assertTrue(logger.at('E').isEmpty())
     }
 
     @Test
@@ -165,7 +191,7 @@ class DefaultLibraryRepositoryTest {
         assertEquals(ImportResult.Unavailable, repository().importFromUrl(URL) {})
         assertEquals(1, youTube.resolveCount)
         assertEquals(
-            mapOf("source" to "youtube", "status" to "404", "retried" to "false", "url" to URL),
+            mapOf("source" to "youtube", "status" to "404", "attempts" to "1", "url" to URL),
             logger.at('E').single().properties,
         )
         assertTrue(logger.at('W').isEmpty())
@@ -178,7 +204,7 @@ class DefaultLibraryRepositoryTest {
         assertEquals(ImportResult.NetworkError, repository().importFromUrl(URL) {})
         assertEquals(1, youTube.resolveCount)
         assertEquals(
-            mapOf("source" to "youtube", "status" to "503", "retried" to "false", "url" to URL),
+            mapOf("source" to "youtube", "status" to "503", "attempts" to "1", "url" to URL),
             logger.at('W').single().properties,
         )
         assertTrue(logger.at('E').isEmpty())
