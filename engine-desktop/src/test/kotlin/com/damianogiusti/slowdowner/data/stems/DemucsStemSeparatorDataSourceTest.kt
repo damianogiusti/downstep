@@ -77,7 +77,9 @@ class DemucsStemSeparatorDataSourceTest {
         // Files of an earlier separation are untouched; the .part files of this run are gone.
         assertEquals(listOf("drums.mp3"), output.list()!!.toList())
         assertEquals("earlier separation", File(output, "drums.mp3").readText())
-        assertTrue(logger.warnings.single().contains("MODEL_FAILED"))
+        val warning = logger.warnings.single()
+        assertTrue(warning.contains("MODEL_FAILED"))
+        assertTrue(warning.contains("memoryGb="), warning)
     }
 
     @Test

@@ -160,8 +160,7 @@ class OpenVinoRuntime private constructor(private val api: Api, private val core
             if (status == 0) return
             val info = (errorInfo.invokeExact(status) as MemorySegment).text()
             val last = (lastErrorMessage.invokeExact() as MemorySegment).text()
-            // OpenVINO's messages can quote the model's path: keep only the first line, which names the error.
-            throw OpenVinoException("OpenVINO failed to $what: $info (status $status) ${last.lineSequence().firstOrNull().orEmpty()}".trim(), status)
+            throw OpenVinoException("OpenVINO failed to $what: $info (status $status) ${openVinoReason(last)}".trim(), status)
         }
 
         private fun MemorySegment.text(): String =
@@ -200,6 +199,19 @@ class OpenVinoRuntime private constructor(private val api: Api, private val core
         }
     }
 }
+
+/**
+ * OpenVINO's error text on one line, without paths. The first lines only name OpenVINO's own source
+ * files ("Exception from src/inference/src/cpp/core.cpp:84:"): the reason comes after them, and it can
+ * quote the path of the model, which holds the user's name.
+ */
+internal fun openVinoReason(text: String): String =
+    text.replace(ABSOLUTE_PATH, "<path>").lineSequence().map { it.trim() }.filter { it.isNotEmpty() }
+        .joinToString(" ").take(MAX_REASON_LENGTH)
+
+// Up to the closing quote, or to the end of the line without one: folder names have spaces.
+private val ABSOLUTE_PATH = Regex("""(?<=^|[\s'"(\[=])(?:[A-Za-z]:[\\/]|\\\\|/)[^"\n]*""", RegexOption.MULTILINE)
+private const val MAX_REASON_LENGTH = 1_000
 
 /**
  * A compiled model with its infer request. Inputs are f32 tensors in native memory that this object

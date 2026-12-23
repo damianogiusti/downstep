@@ -91,7 +91,9 @@ class DemucsStemSeparatorDataSource(
         }
 
         private fun failed(reason: SeparationFailure, stage: String, error: Throwable? = null): SeparationOutcome {
-            val properties = mapOf("reason" to reason.name, "stage" to stage)
+            val properties = mapOf("reason" to reason.name, "stage" to stage) +
+                // The model is what depends on the computer: an old CPU, too little memory.
+                if (reason == SeparationFailure.MODEL_FAILED) computerProperties() else emptyMap()
             if (error is IOException || error is OpenVinoException || error == null) {
                 logger.w("Stem separation failed", error, properties)
             } else {
